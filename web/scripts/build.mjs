@@ -1,3 +1,5 @@
+import {dailyCatalog} from '../../scripts/daily-catalog.mjs';
+import {addClassicFormatToPage,formatOrigin} from '../../scripts/paes-format-catalog.mjs';
 import {adaptOriginalLearning,adaptConsumptionCompetition} from '../../learning/presentation.mjs';
 import {ANDROID_UI_REFERENCE,ANDROID_UI_FILES,androidSource,androidArt} from '../shared/android-reference.mjs';
 import {CONTENT_BASE} from '../shared/config.mjs';
@@ -14,7 +16,11 @@ import path from'node:path';
 import{fileURLToPath}from'node:url';
 const root=fileURLToPath(new URL('../../',import.meta.url)),out=path.join(root,'web/dist');
 process.chdir(root);execFileSync(process.execPath,['web/scripts/verify-android.mjs'],{stdio:'inherit'});
+const commercial=process.env.CACHASTE_COMMERCIAL_RELEASE==='true';
+const paesFormat=process.env.CACHASTE_PAES_FORMAT_2027||(commercial?'active':'off');
+process.env.CACHASTE_PAES_FORMAT_2027=paesFormat;
 await import('../../scripts/build.mjs');
+const formatCatalogue=paesFormat==='off'?null:dailyCatalog({paesFormat});
 await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});await cp(path.join(root,'dist'),path.join(out,'app'),{recursive:true});
 // Reference renders use the exact same immutable Android files as the web build.
 const reference=path.join(root,'web/artifacts/android-reference');
@@ -27,7 +33,6 @@ const currentClient=androidSource('competition-client.mjs').toString();
 // Do not overwrite its foreground/background pairs with the older web-root styles.
 await build({stdin:{contents:currentClient,resolveDir:root,sourcefile:'android-reference-client.mjs'},outfile:path.join(reference,'competition-client.js'),bundle:true,minify:true,target:['safari15','chrome100'],format:'iife',legalComments:'eof'});
 await cp(path.join(root,'web/public'),out,{recursive:true});await cp(path.join(root,'assets'),path.join(out,'assets'),{recursive:true});
-const commercial=process.env.CACHASTE_COMMERCIAL_RELEASE==='true';
 if(commercial){
  const request=JSON.parse(await readFile(path.join(root,'web/deploy-final-public.request'),'utf8'));
  if(request.scope!=='public-web-commercial'||request.realPayments!==true||request.indexing!==true||
@@ -51,6 +56,7 @@ const revision=process.env.GITHUB_SHA||execFileSync('git',['rev-parse','HEAD'],{
 const pages=['index.html','inicio.html','science.html','reading.html','m2.html','history.html','competencia.html'];const pagePolicies={};
 for(const name of pages){
  const file=path.join(out,'app',name);let text=await readFile(file,'utf8');
+ if(formatCatalogue)text=addClassicFormatToPage(text,name,formatCatalogue);
  if(name==='index.html')text=adaptLegacyActions(text);
  if(name==='competencia.html')text=text.replaceAll('https://work-cachaste-web-comercial.cachaste-sitecacho.pages.dev/','/');
  if(name==='competencia.html'){
@@ -88,7 +94,7 @@ for(const name of protectedFiles){const plain=await readFile(path.join(out,name)
 const workerEntry=`import{createGateway}from'./server/gateway.mjs';export default createGateway(${JSON.stringify({revision,pagePolicies,protectedFiles,accountFiles,encryptedFiles,contentKeyBinding,commercial})});`;
 await build({stdin:{contents:workerEntry,resolveDir:path.join(root,'web'),sourcefile:'worker-entry.mjs'},outfile:path.join(out,'_worker.js'),bundle:true,minify:true,format:'esm',platform:'browser',target:'es2022',legalComments:'eof'});
 await writeFile(path.join(out,'_routes.json'),JSON.stringify({version:1,include:['/*'],exclude:[]}));
-await writeFile(path.join(out,'version.json'),JSON.stringify({revision,androidBase:'add8a5979d28cb1f7598767bb4bf1ad7b8328937',androidUiReference:ANDROID_UI_REFERENCE,contentBase:CONTENT_BASE,distribution:'web-commercial',paymentsEnabledByBuild:commercial})+'\n');
+await writeFile(path.join(out,'version.json'),JSON.stringify({revision,androidBase:'add8a5979d28cb1f7598767bb4bf1ad7b8328937',androidUiReference:ANDROID_UI_REFERENCE,contentBase:CONTENT_BASE,distribution:'web-commercial',paymentsEnabledByBuild:commercial,paesFormat,paesPilotQuestions:formatCatalogue?.items.filter(q=>q.origin===formatOrigin&&!q.formatArchived).length||0})+'\n');
 await writeFile(path.join(out,'robots.txt'),'User-agent: *\nDisallow: /\n');
 await writeFile(path.join(out,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  X-Frame-Options: DENY\n/recuperar*\n  Cache-Control: private, no-store\n  X-Robots-Tag: noindex, nofollow, noarchive\n');
 await mkdir(path.join(root,'web/artifacts'),{recursive:true});await writeFile(path.join(root,'web/artifacts/build-manifest.json'),JSON.stringify({revision,pagePolicies,protectedFiles,accountFiles,encryptedFiles,contentKeyBinding,commercial},null,2)+'\n');

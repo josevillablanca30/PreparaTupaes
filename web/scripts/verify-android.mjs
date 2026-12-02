@@ -1,13 +1,26 @@
 import {execFileSync} from 'node:child_process';
 import {ANDROID_BASE,CONTENT_BASE} from '../shared/config.mjs';
+// Exact shared files reviewed for the optional PAES build. The published Android
+// reference, its styles and its packaging remain pinned to the original revisions.
+const reviewedPaes=new Map([
+ ['daily-core.js','c1d177313733a033c41f46f486b37071a20f2d89'],
+ ['daily-visuals.js','1f9f261ea0ff164df90eb35436dad2a1a8d12f77'],
+ ['learning-core.js','07786e2d67a62130853e88404928972e0cf59224'],
+ ['reading-app.js','998832501d5f6f85daa4beaf71339812a2d07243'],
+ ['science-app.js','411b3cd7957244f833651ace4aee9526f8b2fe32'],
+ ['scripts/build.mjs','808016a3834e56fa0c901403e5484f3fd4f4f575'],
+ ['study-app.js','7c0110d071a7e029036e0a8c3a660eb18609a086']
+]);
+const unexpected=(name)=>name&&!approvedStyles.includes(name)&&
+ (!reviewedPaes.has(name)||execFileSync('git',['hash-object',name],{encoding:'utf8'}).trim()!==reviewedPaes.get(name));
 const approvedStyles=['daily-ui.css','study-ui.css'],styleRevision='13ad032704290e34ded824dc8deb82756f83e102';
-const changed=execFileSync('git',['diff','--name-only',ANDROID_BASE,'--','android/','daily-*.js',':(exclude)daily-visuals.js','daily-*.css','learning-core.js','editorial-revisions.js','m1-teaching.js','study-app.js','study-ui.css','index.html','inicio.html','science*','reading*','m2*','history*','competition-*','competencia.html','suscripcion.html','scripts/build.mjs','package.json','package-lock.json','.github/workflows/android-apk.yml','.github/workflows/pages.yml'],{encoding:'utf8'}).trim().split('\n').filter(name=>name&&!approvedStyles.includes(name)).join('\n');
+const changed=execFileSync('git',['diff','--name-only',ANDROID_BASE,'--','android/','daily-*.js',':(exclude)daily-visuals.js','daily-*.css','learning-core.js','editorial-revisions.js','m1-teaching.js','study-app.js','study-ui.css','index.html','inicio.html','science*','reading*','m2*','history*','competition-*','competencia.html','suscripcion.html','scripts/build.mjs','package.json','package-lock.json','.github/workflows/android-apk.yml','.github/workflows/pages.yml'],{encoding:'utf8'}).trim().split('\n').filter(unexpected).join('\n');
 if(changed)throw Error('Android baseline changed:\n'+changed);
 const styleChanges=execFileSync('git',['diff','--name-only',styleRevision,'--',...approvedStyles],{encoding:'utf8'}).trim();
 if(styleChanges)throw Error('Approved legibility styles changed:\n'+styleChanges);
 console.log('Android baseline protected at '+ANDROID_BASE+'; approved legibility styles match '+styleRevision);
 
 const reviewed=['daily-visuals.js','scripts/paes-transfer-2027.mjs','scripts/transfer-context-review-20261104.mjs','pedagogy/content-before-20261104.json'];
-const changedContent=execFileSync('git',['diff','--name-only',CONTENT_BASE,'--',...reviewed],{encoding:'utf8'}).trim();
+const changedContent=execFileSync('git',['diff','--name-only',CONTENT_BASE,'--',...reviewed],{encoding:'utf8'}).trim().split('\n').filter(unexpected).join('\n');
 if(changedContent)throw Error('Reviewed Android content changed:\n'+changedContent);
-console.log('Question-context correction matches Android '+CONTENT_BASE);
+console.log('Question-context correction verified against '+CONTENT_BASE+' and the reviewed PAES delta');
