@@ -54,12 +54,13 @@ function begin(mode){
  let pool;
  if(mode==='errores')pool=window.CachasteLearning?window.CachasteLearning.transfer(BANK,history,[...recent,...history.slice(-30)],10):BANK.filter(q=>pending.some(id=>qBy(id)?.skill===q.skill)&&!pending.includes(q.id)&&!history.some(h=>h.id===q.id)).slice(0,10);
  else if(mode==='completo'){
-  const eligible=PASSAGES.filter(p=>!p.formatArchived&&BANK.filter(q=>q.passageId===p.id).length>=9);
-  // DEMRE specifies 7 texts / 65 questions. Five blocks of 9 and two of 10.
-  const blocks=eligible.sort((a,b)=>BANK.filter(q=>q.passageId===b.id).length-BANK.filter(q=>q.passageId===a.id).length).slice(0,7);
-  const formatBlock=eligible.find(p=>p.formatBlock);
-  if(formatBlock&&!blocks.includes(formatBlock))blocks[blocks.length-1]=formatBlock;
-  pool=blocks.flatMap((p,i)=>BANK.filter(q=>q.passageId===p.id).slice(0,i<2?10:9));
+  const activeByPassage=new Map(PASSAGES.map(p=>[p.id,BANK.filter(q=>!q.formatArchived&&q.passageId===p.id)]));
+  const eligible=PASSAGES.filter(p=>!p.formatArchived&&activeByPassage.get(p.id).length>=9);
+  // Siete textos y 65 preguntas: dos bloques de 10 y cinco bloques de 9.
+  const ten=eligible.filter(p=>activeByPassage.get(p.id).length>=10).slice(0,2);
+  const nine=eligible.filter(p=>!ten.includes(p)).sort((a,b)=>Number(!!b.formatBlock)-Number(!!a.formatBlock)).slice(0,5);
+  const blocks=[...ten,...nine];
+  pool=blocks.flatMap((p,i)=>activeByPassage.get(p.id).slice(0,i<2?10:9));
   if(blocks.length!==7||pool.length!==65){notice('El banco no permite construir siete textos completos.');return;}
  }else pool=select(mode==='diagnostico'?30:10,quotas);
  if(!pool.length){notice('Por ahora no tienes preguntas pendientes para reforzar.');return}

@@ -38,6 +38,11 @@ for(const [subject,file,id,count,stimulus] of specs)test('Ensayo completo con fo
   const index=await page.evaluate(q=>queue.findIndex(row=>row.id===q),q.sourceId);
   expect(index).toBeGreaterThanOrEqual(0);
   expect(await page.evaluate(()=>queue.length)).toBe(count);
+  expect(await page.evaluate(()=>queue.some(q=>q.formatArchived))).toBe(false);
+  const box=await page.evaluate(()=>queue.findIndex(q=>q.id===305));
+  expect(box).toBeGreaterThanOrEqual(0);
+  await page.evaluate(n=>{i=n;draw();},box);
+  await expect(page.getByRole('img',{name:/Ruta A.*Ruta B/})).toBeVisible();
   await page.evaluate(n=>{i=n;draw();},index);
  }else{
   const key={M2:'cachaste-m2-v1',Historia:'cachaste-history-v1',Lectura:'cachaste-reading-v1',Ciencias:'cachaste-science-v1'}[subject];
@@ -46,8 +51,13 @@ for(const [subject,file,id,count,stimulus] of specs)test('Ensayo completo con fo
   const ids=await session(),index=ids.indexOf(id);
   expect(index).toBeGreaterThanOrEqual(0);
   if(subject==='Lectura'){
-   expect(ids.filter(id=>id.startsWith('PF-LEC')).length).toBe(9);
+   expect(ids.filter(id=>id.startsWith('PF-LEC')).length).toBe(18);
+   expect(ids).not.toContain('LEC-112');
    expect(ids.slice(index,index+9).every(id=>id.startsWith('PF-LEC'))).toBe(true);
+   const literary=ids.indexOf('PF-LEC-10');
+   expect(ids.slice(literary,literary+9)).toEqual(Array.from({length:9},(_,i)=>'PF-LEC-'+(10+i)));
+   await page.evaluate(n=>readingExamJump(n),literary);
+   await expect(page.getByText('La hora del pasaje',{exact:true})).toBeVisible();
    await page.evaluate(n=>readingExamJump(n),index);
   }else if(subject==='Ciencias')await page.evaluate(n=>examJump(n),index);
   else {

@@ -1,4 +1,6 @@
 import {formatItems,formatPassage} from '../content/paes-formato-2027.mjs';
+import {formatItems2,formatPassage2} from '../content/paes-formato-ampliacion-2027.mjs';
+import {auditRetirements} from '../content/paes-auditoria-2027.mjs';
 
 export const formatOrigin='original-formato-paes-2027';
 
@@ -8,7 +10,8 @@ export function addPaesFormat(items,texts,learning,mode){
 
  const byKey=new Map(items.map(q=>[q.key,q]));
  const keys=new Set(byKey.keys());
- const added=formatItems.map(row=>{
+ const passages=new Map([formatPassage,formatPassage2].map(p=>[p.id,p]));
+ const added=[...formatItems,...formatItems2].map(row=>{
   const base=byKey.get(row.base);
   if(!base)throw Error('Falta el ítem de referencia '+row.base);
   const subject=base.subjectKey;
@@ -23,7 +26,7 @@ export function addPaesFormat(items,texts,learning,mode){
      !Number.isInteger(answer)||!options[answer]||row.errors.some((e,i)=>i!==answer&&!e)||
      steps.length!==3||steps.some(s=>!s))throw Error('Ítem incompleto: '+key);
   const passageId=row.passageId||null;
-  if(passageId&&!formatPassage.paragraphs[row.paragraph]?.includes(row.quote))
+  if(passageId&&!passages.get(passageId)?.paragraphs[row.paragraph]?.includes(row.quote))
    throw Error('Evidencia lectora fuera del pasaje: '+key);
 
   const explanations=row.errors.map((error,i)=>i===answer?'¡Cachaste! '+steps.at(-1):error);
@@ -47,16 +50,28 @@ export function addPaesFormat(items,texts,learning,mode){
    editorial:{steps,easy,example},teaching
   };
  });
- texts.push({...formatPassage,formatBlock:true,formatArchived:mode==='archive'});
+ if(mode==='active'){
+  for(const q of items){
+   const reason=auditRetirements[q.subjectKey]?.[q.id];
+   if(reason){
+    q.formatArchived=true;
+    q.paesRetirementReason=reason;
+   }
+  }
+ }
+ texts.push(...[...passages.values()].map(p=>({...p,formatBlock:true,formatArchived:mode==='archive'})));
  learning.bindPassages(added,texts);
  items.push(...added);
 }
 
 // El catálogo tradicional usa el ID numérico de M1 y los IDs de texto de las demás pruebas.
 export function classicPaesFormat({items,texts},subject){
- const questions=items.filter(q=>q.origin===formatOrigin&&q.subjectKey===subject)
+ const shelf=items.filter(q=>q.subjectKey===subject);
+ const questions=shelf.filter(q=>q.origin===formatOrigin||
+  (subject==='Historia'&&q.id.startsWith('TR-HIS-')&&!q.supplementary&&q.examEligible!==false))
   .map(q=>({...q,id:q.sourceId}));
- return {questions,texts:subject==='Lectura'?texts.filter(t=>t.formatBlock):[]};
+ const retired=shelf.filter(q=>q.paesRetirementReason).map(q=>q.sourceId);
+ return {questions,retired,texts:subject==='Lectura'?texts.filter(t=>t.formatBlock):[]};
 }
 
 export function addClassicFormatToPage(html,name,catalogue){
@@ -65,16 +80,17 @@ export function addClassicFormatToPage(html,name,catalogue){
   html=html.replace('</head>','<script src="daily-visuals.js"></script></head>');
  if(name!=='index.html')return html;
 
- const questions=classicPaesFormat(catalogue,'M1').questions;
+ const {questions,retired}=classicPaesFormat(catalogue,'M1');
  const afterTeaching='if(window.CachasteM1Teach)window.CachasteM1Teach(catalog);';
  if(!html.includes(afterTeaching)||!html.includes('function renderVisual(q){')||
     !html.includes('const pool=catalog.filter(q=>axisOf(q)===axis)'))
   throw Error('Revisar la integración del lote PAES con la página de M1');
  return html
-  .replace(afterTeaching,()=>afterTeaching+'\ncatalog.push(...'+JSON.stringify(questions)+');')
+  .replace(afterTeaching,()=>afterTeaching+'\n{const retired=new Set('+JSON.stringify(retired)+');for(const q of catalog)if(retired.has(q.id))q.formatArchived=true;}\ncatalog.push(...'+JSON.stringify(questions)+');')
   .replace('function renderVisual(q){','function renderVisual(q){if(q.formatStimulus)return window.CachasteDailyVisual(q);')
   .replaceAll('const pool=catalog.filter(q=>axisOf(q)===axis)','const pool=catalog.filter(q=>!q.formatArchived&&axisOf(q)===axis)')
   .replaceAll('const group=catalog.filter(q=>axisOf(q)===axis)','const group=catalog.filter(q=>!q.formatArchived&&axisOf(q)===axis)')
+  .replaceAll('catalog.filter(q=>axisOf(q)===axes[type])','catalog.filter(q=>!q.formatArchived&&axisOf(q)===axes[type])')
   .replaceAll('catalog.filter(q=>!seen.has(q.id))','catalog.filter(q=>!q.formatArchived&&!seen.has(q.id))')
   .replaceAll('[...catalog].sort','catalog.filter(q=>!q.formatArchived).sort')
   .replaceAll('a.seen*4+(used[a.q.skill]||0)','a.seen*4+(used[a.q.skill]||0)-(a.q.formatStimulus?8:0)')
