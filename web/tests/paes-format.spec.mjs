@@ -1,0 +1,87 @@
+import {test,expect} from '@playwright/test';
+import {dailyCatalog} from '../../scripts/daily-catalog.mjs';
+import {competitionRows} from '../../scripts/competition-catalog.mjs';
+
+test.skip(process.env.CACHASTE_PAES_FORMAT_2027!=='active','El lote requiere un build de revisión con CACHASTE_PAES_FORMAT_2027=active.');
+async function enter(page){
+ const data=await(await page.request.get('/__qa/session')).json();
+ await page.addInitScript(session=>{
+  if(!sessionStorage.getItem('qa-signed-in')){
+   localStorage.setItem('cachaste-auth-v1',JSON.stringify(session));
+   sessionStorage.setItem('qa-signed-in','yes');
+  }
+  const original=window.fetch.bind(window);
+  window.fetch=(input,options)=>{
+   const url=new URL(typeof input==='string'||input instanceof URL?input:input.url,location.href);
+   return url.origin==='https://jmobinmdwrmdqrxtcruj.supabase.co'
+     ?original(location.origin+'/__qa/supabase'+url.pathname+url.search,options):original(input,options);
+  };
+ },data.users[0]);
+ await page.goto('/cuenta.html');
+ await expect(page.getByRole('link',{name:'Continuar mi preparación',exact:false})).toBeVisible();
+}
+const catalogue=dailyCatalog({paesFormat:'active'});
+const item=id=>catalogue.items.find(q=>q.key.endsWith(':'+id));
+const specs=[
+ ['M1','index.html','PF-M1-01',65,'table'],
+ ['M2','m2.html','PF-M2-01',55,'svg[role="img"]'],
+ ['Lectura','reading.html','PF-LEC-01',65,'text=Un patio después de la lluvia'],
+ ['Ciencias','science.html','PF-SCI-01',80,'table'],
+ ['Historia','history.html','PF-HIS-01',65,'.question-sources']
+];
+for(const [subject,file,id,count,stimulus] of specs)test('Ensayo completo con formato PAES · '+subject,async({page,request},info)=>{
+ await request.post('/__qa/control',{data:{reset:true}});
+ await enter(page);
+ await page.goto('/app/'+file+'?modo=ensayo');
+ const q=item(id);
+ if(subject==='M1'){
+  const index=await page.evaluate(q=>queue.findIndex(row=>row.id===q),q.sourceId);
+  expect(index).toBeGreaterThanOrEqual(0);
+  expect(await page.evaluate(()=>queue.length)).toBe(count);
+  await page.evaluate(n=>{i=n;draw();},index);
+ }else{
+  const key={M2:'cachaste-m2-v1',Historia:'cachaste-history-v1',Lectura:'cachaste-reading-v1',Ciencias:'cachaste-science-v1'}[subject];
+  const session=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)||'{}').session?.ids||[],key);
+  await expect.poll(async()=> (await session()).length).toBe(count);
+  const ids=await session(),index=ids.indexOf(id);
+  expect(index).toBeGreaterThanOrEqual(0);
+  if(subject==='Lectura'){
+   expect(ids.filter(id=>id.startsWith('PF-LEC')).length).toBe(9);
+   expect(ids.slice(index,index+9).every(id=>id.startsWith('PF-LEC'))).toBe(true);
+   await page.evaluate(n=>readingExamJump(n),index);
+  }else if(subject==='Ciencias')await page.evaluate(n=>examJump(n),index);
+  else {
+   await page.getByRole('button',{name:'Mapa de preguntas',exact:true}).click();
+   await page.locator('[data-jump="'+index+'"]').click();
+   await page.getByRole('button',{name:'Mapa de preguntas',exact:true}).click();
+  }
+ }
+ await expect(page.getByText(q.question,{exact:true}).first()).toBeVisible();
+ await expect(page.locator(stimulus).first()).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.screenshot({path:info.outputPath(id+'.png'),fullPage:true});
+ if(subject==='M2'){
+  const ids=await page.evaluate(()=>JSON.parse(localStorage.getItem('cachaste-m2-v1')).session.ids);
+  const index=ids.indexOf('PF-M2-03');expect(index).toBeGreaterThanOrEqual(0);
+  await page.getByRole('button',{name:'Mapa de preguntas',exact:true}).click();
+  await page.locator('[data-jump="'+index+'"]').click();
+  await expect(page.locator('[data-choice]')).toHaveCount(5);
+ }
+});
+
+test('Duelo web muestra los datos de la tabla en el visor compatible',async({page,request},info)=>{
+ const {key,body}=competitionRows(catalogue).find(q=>q.key==='M1:PF-M1-01');
+ await request.post('/__qa/control',{data:{reset:true,question:{key,question:body.question,options:body.options,visual:body.visual,passage:body.passage,concept:body.concept}}});
+ await enter(page);
+ await page.goto('/app/competencia.html#duelos');
+ await page.getByRole('button',{name:'Desafiar',exact:true}).click();
+ await page.getByRole('textbox',{name:'Nickname',exact:true}).fill('CataPAES');
+ await page.getByRole('button',{name:'Enviar desafío',exact:true}).click();
+ await page.getByRole('button',{name:'Comenzar duelo',exact:true}).click();
+ await expect(page.getByRole('heading',{name:body.question,exact:true})).toBeVisible();
+ await expect(page.getByText(body.passage.title,{exact:true})).toBeVisible();
+ await expect(page.getByText(body.passage.paragraphs[0],{exact:true})).toBeVisible();
+ await expect(page.getByRole('radio')).toHaveCount(4);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.screenshot({path:info.outputPath('duelo-m1.png'),fullPage:true});
+});

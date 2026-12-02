@@ -1,3 +1,5 @@
+import {dailyCatalog} from '../../scripts/daily-catalog.mjs';
+import {addClassicFormatToPage} from '../../scripts/paes-format-catalog.mjs';
 import {adaptOriginalLearning,adaptConsumptionCompetition} from '../../learning/presentation.mjs';
 import {ANDROID_UI_REFERENCE,ANDROID_UI_FILES,androidSource,androidArt} from '../shared/android-reference.mjs';
 import {CONTENT_BASE} from '../shared/config.mjs';
@@ -15,6 +17,8 @@ import{fileURLToPath}from'node:url';
 const root=fileURLToPath(new URL('../../',import.meta.url)),out=path.join(root,'web/dist');
 process.chdir(root);execFileSync(process.execPath,['web/scripts/verify-android.mjs'],{stdio:'inherit'});
 await import('../../scripts/build.mjs');
+const paesFormat=process.env.CACHASTE_PAES_FORMAT_2027||'off';
+const formatCatalogue=paesFormat==='off'?null:dailyCatalog({paesFormat});
 await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});await cp(path.join(root,'dist'),path.join(out,'app'),{recursive:true});
 // Reference renders use the exact same immutable Android files as the web build.
 const reference=path.join(root,'web/artifacts/android-reference');
@@ -51,6 +55,7 @@ const revision=process.env.GITHUB_SHA||execFileSync('git',['rev-parse','HEAD'],{
 const pages=['index.html','inicio.html','science.html','reading.html','m2.html','history.html','competencia.html'];const pagePolicies={};
 for(const name of pages){
  const file=path.join(out,'app',name);let text=await readFile(file,'utf8');
+ if(formatCatalogue)text=addClassicFormatToPage(text,name,formatCatalogue);
  if(name==='index.html')text=adaptLegacyActions(text);
  if(name==='competencia.html')text=text.replaceAll('https://work-cachaste-web-comercial.cachaste-sitecacho.pages.dev/','/');
  if(name==='competencia.html'){
