@@ -94,3 +94,10 @@ node --test web/tests/paes-format-seed.test.mjs
 CACHASTE_PAES_FORMAT_2027=active node web/scripts/build.mjs
 CACHASTE_PAES_FORMAT_2027=active npx playwright test --config web/playwright.config.mjs web/tests/paes-format.spec.mjs --project Desktop-Chrome --project mobile-320px
 ```
+
+## Resultado de la validación
+
+- 470 pruebas de lógica del repositorio y 32 pruebas dirigidas de acceso, verificación del Plan Básico y Duelos pasaron.
+- 12 pruebas de navegador pasaron en la compilación activa, con Chrome de escritorio y móvil de 320 px. Los cinco ensayos abren con 65, 55, 65, 80 y 65 preguntas respectivamente. Lectura incluye un bloque de nueve preguntas contiguas. M2 admite las cinco alternativas de suficiencia.
+- La base aislada confirmó la carga repetida de los 30 ítems, la respuesta a un duelo y el cierre de un Express de Básico ya emitidos después de archivar, y el límite diario de ese Express. El historial tradicional de M1 usa el mismo ID y huella en el recorrido.
+- El nuevo piloto queda para revisión en el PR. Sitecacho.cl, Supabase productivo y la versión distribuida en Google Play siguen con sus revisiones actuales. Las capturas corresponden a la web de revisión, con una cuenta de prueba aislada.

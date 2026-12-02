@@ -59,7 +59,7 @@ for(const [subject,file,id,count,stimulus] of specs)test('Ensayo completo con fo
  await expect(page.getByText(q.question,{exact:true}).first()).toBeVisible();
  await expect(page.locator(stimulus).first()).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
- await page.screenshot({path:info.outputPath(id+'.png'),fullPage:true});
+ await page.screenshot({path:info.outputPath(id+'.png'),fullPage:true,animations:'disabled'});
  if(subject==='M2'){
   const ids=await page.evaluate(()=>JSON.parse(localStorage.getItem('cachaste-m2-v1')).session.ids);
   const index=ids.indexOf('PF-M2-03');expect(index).toBeGreaterThanOrEqual(0);
@@ -83,5 +83,5 @@ test('Duelo web muestra los datos de la tabla en el visor compatible',async({pag
  await expect(page.getByText(body.passage.paragraphs[0],{exact:true})).toBeVisible();
  await expect(page.getByRole('radio')).toHaveCount(4);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
- await page.screenshot({path:info.outputPath('duelo-m1.png'),fullPage:true});
+ await page.screenshot({path:info.outputPath('duelo-m1.png'),fullPage:true,animations:'disabled'});
 });
