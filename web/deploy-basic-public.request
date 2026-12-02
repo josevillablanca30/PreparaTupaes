@@ -1,6 +1,6 @@
 {
   "scope": "basic-web-access-only",
-  "reviewedRevision": "1fb9a805dbff69ed890d88631669716cc7d64535",
+  "reviewedRevision": "1fb95cbfd686fc8a698e8060e6c4136c9692371c",
   "expectedProductionRevision": "0c5a5fac5b1c059bb87cc60ff2003e5721508ce6",
   "preservePayments": true
 }
