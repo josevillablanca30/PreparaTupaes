@@ -4,11 +4,11 @@ import {ANDROID_BASE,CONTENT_BASE} from '../shared/config.mjs';
 // reference, its styles and its packaging remain pinned to the original revisions.
 const reviewedPaes=new Map([
  ['daily-core.js','c1d177313733a033c41f46f486b37071a20f2d89'],
- ['daily-visuals.js','1f9f261ea0ff164df90eb35436dad2a1a8d12f77'],
+ ['daily-visuals.js','d2413ab8069b09fae0821737fe7f66fc4ccdab84'],
  ['learning-core.js','07786e2d67a62130853e88404928972e0cf59224'],
- ['reading-app.js','998832501d5f6f85daa4beaf71339812a2d07243'],
+ ['reading-app.js','634145c0854136e41bc149ea1cb8605a1b060e39'],
  ['science-app.js','411b3cd7957244f833651ace4aee9526f8b2fe32'],
- ['scripts/build.mjs','808016a3834e56fa0c901403e5484f3fd4f4f575'],
+ ['scripts/build.mjs','2eeb4f14d016696c4c53f42a271c21b5b4f36b02'],
  ['study-app.js','7c0110d071a7e029036e0a8c3a660eb18609a086']
 ]);
 const unexpected=(name)=>name&&!approvedStyles.includes(name)&&

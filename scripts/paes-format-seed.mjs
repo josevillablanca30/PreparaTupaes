@@ -13,13 +13,48 @@ export function paesFormatSeed(action){
  const catalogue=dailyCatalog({paesFormat:'active'});
  const questions=catalogue.items.filter(q=>q.origin===formatOrigin);
  const keys=new Set(questions.map(q=>q.key));
- const competition=competitionRows(catalogue).filter(q=>keys.has(q.key))
+ const competitionCatalog=competitionRows(catalogue);
+ if(['retire','restore'].includes(action)){
+  const retired=new Set(catalogue.items.filter(q=>q.paesRetirementReason).map(q=>q.key));
+  const fingerprints=Object.fromEntries(competitionCatalog.filter(q=>retired.has(q.key)).map(q=>[q.key,q.hash]));
+  return `begin;
+lock table cachaste.questions in share row exclusive mode;
+do $$
+begin
+ if exists(select 1 from jsonb_each_text(${json(fingerprints)}) a
+   left join cachaste.questions q on q.key=a.key and q.assessment_hash=a.value where q.key is null)
+ then raise exception 'La auditoría no coincide con las versiones publicadas'; end if;
+end$$;
+update cachaste.questions set eligible=${action==='restore'}
+from jsonb_each_text(${json(fingerprints)}) a
+where questions.key=a.key and questions.assessment_hash=a.value;
+commit;
+`;
+ }
+ const competition=competitionCatalog.filter(q=>keys.has(q.key))
   .map(({hash,...q})=>({...q,eligible:action==='load',assessment_hash:hash}));
  const verification=questions.map(q=>({
   key:q.key,subject:q.subjectKey,concept:q.concept,family:q.family,track:q.subject??null,
   module:q.module??null,eligible:true,answer:q.answer,options:q.options,
   assessment_version:ctx.CachasteLearning.assessmentVersion(q),source_id:q.sourceId
  }));
+ if(action==='activate'){
+  const fingerprints=json(Object.fromEntries(competition.map(q=>[q.key,q.assessment_hash])));
+  return `begin;
+lock table cachaste.questions, cachaste_web.original_question_catalog in share row exclusive mode;
+do $$
+begin
+ if (select count(*) from jsonb_each_text(${fingerprints}) a
+  join cachaste.questions q on q.key=a.key and q.assessment_hash=a.value
+  join cachaste_web.original_question_catalog v on v.key=q.key)<>${competition.length}
+ then raise exception 'El lote preparado está incompleto'; end if;
+end$$;
+update cachaste.questions set eligible=true
+from jsonb_each_text(${fingerprints}) a
+where questions.key=a.key and questions.assessment_hash=a.value;
+commit;
+`;
+ }
  if(action==='archive')return `begin;
 -- Keep lookup data for attempts, results and historical reviews.
 update cachaste.questions set eligible=false
@@ -27,7 +62,7 @@ from jsonb_each_text(${json(Object.fromEntries(competition.map(q=>[q.key,q.asses
 where questions.key=batch.key and questions.assessment_hash=batch.value;
 commit;
 `;
- if(!['stage','load'].includes(action))throw Error('Usa stage, load o archive');
+ if(!['stage','load'].includes(action))throw Error('Usa stage, activate, load, archive, retire o restore');
  return `begin;
 set local standard_conforming_strings=on;
 create temporary table paes_format_competition on commit drop as

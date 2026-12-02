@@ -35,7 +35,8 @@ for(const file of ['daily-foundation-visuals.js','daily-basics.js','daily-visual
   let body=await readFile(new URL('../'+file,import.meta.url),'utf8');
   if(paesFormat!=='off'&&classicBankFiles.has(file)){
     const [subject,global]=classicBankFiles.get(file),data=formatData(subject);
-    body+='\nwindow.'+global+'.push(...'+JSON.stringify(data.questions)+');\n';
+    body+='\n{const retired=new Set('+JSON.stringify(data.retired)+');for(const q of window.'+global+')if(retired.has(q.id))q.formatArchived=true;}\n';
+    body+='window.'+global+'.push(...'+JSON.stringify(data.questions)+');\n';
     if(data.texts.length)body+='window.READING_PASSAGES.push(...'+JSON.stringify(data.texts)+');\n';
   }
   await writeFile(new URL('../dist/'+file,import.meta.url),body);
