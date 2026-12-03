@@ -55,6 +55,8 @@ jobs:
       - name: Prepare Android SDK and local assets
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          CACHASTE_PAES_FORMAT_2027=active node scripts/build.mjs
+          CACHASTE_PAES_FORMAT_2027=active node scripts/build-android-access.mjs
           mkdir -p android/app/src/main/assets
           cp -R dist/. android/app/src/main/assets/
           printf 'sdk.dir=%s\n' "$ANDROID_HOME" > android/local.properties
@@ -62,7 +64,7 @@ jobs:
         working-directory: android
         run: gradle :app:assembleDebug -PcachasteCommercialAccessQa
 
-      - name: Prepare version 47 to 51 installed upgrade test
+      - name: Prepare version 47 to 53 installed upgrade test
         run: bash scripts/prepare-android-upgrade-qa.sh
 
       - name: Enable hardware acceleration on the disposable Linux runner
