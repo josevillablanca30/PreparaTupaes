@@ -5,8 +5,19 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {build} from 'esbuild';
 import {renderCommercialTerms,renderCommercialPrivacy} from '../web/shared/commercial-terms.mjs';
 import {adaptOriginalLearning,adaptConsumptionCompetition} from '../learning/presentation.mjs';
+import {dailyCatalog} from './daily-catalog.mjs';
+import {addClassicFormatToPage} from './paes-format-catalog.mjs';
 // Preserve the latest approved Android presentation, including profile photos and legibility.
 for(const file of [...ANDROID_UI_FILES.filter(f=>!f.endsWith('.mjs')),...androidArt()])await writeFile('dist/'+file,androidSource(file));
+const paesFormat=process.env.CACHASTE_PAES_FORMAT_2027||'off';
+if(paesFormat!=='off'){
+ const catalogue=dailyCatalog({paesFormat});
+ for(const name of ['index.html','m2.html','science.html','history.html']){
+  const path='dist/'+name;
+  await writeFile(path,addClassicFormatToPage(await readFile(path,'utf8'),name,catalogue));
+ }
+}
+
 await writeFile('dist/daily-reference.css',(await readFile('dist/daily-reference.css','utf8'))+'\n'+await readFile('learning/home-presentation.css','utf8'));
 await writeFile('dist/daily-app.js',adaptOriginalLearning(await readFile('dist/daily-app.js','utf8')));
 await writeFile('dist/inicio.html',(await readFile('dist/inicio.html','utf8')).replace('<script src="daily-app.js">','<script src="learning-access.js"></script><script src="daily-app.js">'));
