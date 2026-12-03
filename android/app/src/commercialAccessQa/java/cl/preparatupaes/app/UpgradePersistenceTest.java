@@ -59,7 +59,7 @@ public class UpgradePersistenceTest {
     assertFalse(nav.getBoolean("legacy-archived",false));
    }finally{scenario.close();}
   }else{
-   assertEquals("verify",phase);assertEquals(51,c.getPackageManager().getPackageInfo(c.getPackageName(),0).getLongVersionCode());
+   assertEquals("verify",phase);assertEquals(53,c.getPackageManager().getPackageInfo(c.getPackageName(),0).getLongVersionCode());
    assertTrue(nav.contains("upgrade-qa-expected"));
    scenario=ActivityScenario.launch(MainActivity.class);
    try{
