@@ -2,7 +2,7 @@ name: Cachaste final signed AAB - no Play publication
 on:
   workflow_dispatch:
   push:
-    branches: [work/cachaste-cierre-android-20261120]
+    branches: [codex/android-paes-53]
     paths: ['android/app/build.gradle', 'learning/**', 'android/app/src/main/java/**', 'web/scripts/verify-android.mjs', '.github/workflows/android-play-final.yml', 'scripts/VerifyPlayBundle.java', 'scripts/verify-play-manifest.py', 'scripts/prepare-android-upgrade-qa.sh', 'scripts/run-android-upgrade-qa.sh', 'android/app/src/commercialAccessQa/java/cl/preparatupaes/app/UpgradePersistenceTest.java']
 permissions:
   contents: read
@@ -52,12 +52,23 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: node scripts/build.mjs
+      - run: CACHASTE_PAES_FORMAT_2027=active node scripts/build.mjs
       - run: node scripts/build-android-access.mjs
       - name: Empaquetar distribución pública sin VS local ni fixtures
         run: |
           mkdir -p android/app/src/main/assets
           cp -R dist/. android/app/src/main/assets/
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import vm from 'node:vm';
+          const context={window:{}};
+          vm.runInNewContext(readFileSync('android/app/src/main/assets/daily-catalog.js','utf8'),context);
+          const {items,texts}=context.window.CACHASTE_DAILY_CATALOG;
+          assert.equal(items.filter(q=>q.origin==='original-formato-paes-2027'&&!q.formatArchived).length,96);
+          assert.equal(items.filter(q=>q.paesRetirementReason&&q.formatArchived).length,35);
+          assert.equal(texts.filter(t=>t.formatBlock&&!t.formatArchived).length,3);
+          JS
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -92,10 +103,10 @@ jobs:
           actual=$(openssl x509 -in play-delivery/upload-certificate.pem -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr 'A-F' 'a-f')
           test "$actual" = "$EXPECTED_UPLOAD_SHA256" || { echo '::error::La clave no coincide con el certificado de carga fijado y confirmado por el titular.'; exit 1; }
           gradle -p android --no-daemon :app:lintRelease :app:bundleRelease
-          cp android/app/build/outputs/bundle/release/app-release.aab play-delivery/Cachaste-1.5.0-rc21-52.aab
-          java scripts/VerifyPlayBundle.java play-delivery/Cachaste-1.5.0-rc21-52.aab "$EXPECTED_UPLOAD_SHA256" > play-delivery/verification.json
-          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=play-delivery/Cachaste-1.5.0-rc21-52.aab
-          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=play-delivery/Cachaste-1.5.0-rc21-52.aab --module=base > play-delivery/AndroidManifest.xml
+          cp android/app/build/outputs/bundle/release/app-release.aab play-delivery/Cachaste-1.5.0-rc21-53.aab
+          java scripts/VerifyPlayBundle.java play-delivery/Cachaste-1.5.0-rc21-53.aab "$EXPECTED_UPLOAD_SHA256" > play-delivery/verification.json
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=play-delivery/Cachaste-1.5.0-rc21-53.aab
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=play-delivery/Cachaste-1.5.0-rc21-53.aab --module=base > play-delivery/AndroidManifest.xml
           python3 scripts/verify-play-manifest.py play-delivery/AndroidManifest.xml > play-delivery/manifest-verification.json
           printf '%s\n' "$GITHUB_SHA" > play-delivery/source-commit.txt
           sha256sum play-delivery/*.aab > play-delivery/SHA256SUMS.txt
@@ -104,7 +115,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/cachaste-upload.jks"
       - uses: actions/upload-artifact@v4
         with:
-          name: Cachaste-Play-SIGNED-52-${{ github.sha }}
+          name: Cachaste-Play-SIGNED-53-${{ github.sha }}
           path: play-delivery/
           if-no-files-found: error
           retention-days: 30

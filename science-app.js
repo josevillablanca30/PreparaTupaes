@@ -2,6 +2,7 @@
 (function(){
 'use strict';
 const BANK=window.SCIENCE_BANK||[],TOPICS=window.SCIENCE_TOPICS||{};
+const ELIGIBLE=BANK.filter(q=>!q.formatArchived&&q.examEligible!==false);
 const KEY='cachaste-science-v1',view=document.getElementById('view'),status=document.getElementById('status');
 const subjects=['Biología','Física','Química'];
 function load(){try{const value=JSON.parse(localStorage.getItem(KEY)||'{}');return value&&typeof value==='object'?value:{}}catch{return {}}}
@@ -31,7 +32,7 @@ function validateSession(value){return window.CachasteLearning.validSession(valu
 function store(){if(session&&!session.questionSnapshots)window.CachasteLearning.freezeSession(session,BANK);try{localStorage.setItem(KEY,JSON.stringify({version:2,track,history,pending,notes,session,baseline,recent:lastResults,assessments}));return true}catch{message('No pudimos guardar este cambio en el dispositivo.');return false}}
 function message(x){if(status)status.textContent=x}
 function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
-function list(pool,count){const fresh=pool.map(q=>({q,seen:history.filter(h=>h.id===q.id).length,tie:Math.random()})).sort((a,b)=>a.seen-b.seen||a.tie-b.tie);return fresh.slice(0,count).map(x=>x.q)}
+function list(pool,count){const fresh=pool.map(q=>({q,seen:history.filter(h=>h.id===q.id).length,tie:Math.random()})).sort((a,b)=>a.seen-b.seen||Number(!!b.q.formatStimulus)-Number(!!a.q.formatStimulus)||a.tie-b.tie);return fresh.slice(0,count).map(x=>x.q)}
 function skillMap(q){const name=q.area;if(name.includes('estructura')||name.includes('celular'))return 'Busca qué estructura realiza la función indicada.';if(name.includes('Reacciones'))return 'Escribe qué entra y qué sale; comprueba la conservación de la materia.';if(name==='Mecánica')return 'Identifica las magnitudes y sus unidades antes de calcular.';if(name==='Electricidad')return 'Distingue corriente, voltaje, resistencia, potencia y energía.';return 'Subraya la variable que cambia y la evidencia que permite responder.'}
 function activeQuestion(id){if(cachedSnapshots!==session?.questionSnapshots){cachedSnapshots=session?.questionSnapshots;cachedQuestions=window.CachasteLearning.archivedSessionQuestions(session)||[];}return cachedQuestions.find(q=>q.id===id)||BANK.find(q=>q.id===id)}
 function selected(){return session?activeQuestion(session.ids[session.index]):null}
@@ -45,7 +46,7 @@ function adaptiveScore(q){
  return (missed*3+unsure)*-1+seen*8;
 }
 function adapted(pool,count){
- if(window.CachasteLearning)return window.CachasteLearning.select(pool,history,count);
+ if(window.CachasteLearning)return window.CachasteLearning.select(pool,history,count,{preferFormat:true});
  return pool.map(q=>({q,score:adaptiveScore(q),tie:Math.random()})).sort((a,b)=>a.score-b.score||a.tie-b.tie).slice(0,count).map(x=>x.q);
 }
 function mixScience(pool){
@@ -62,28 +63,29 @@ function mixedSelection(mode){
  let pool=[];
  if(mode==='diagnostico'){
   // 27 comunes, 9 de cada ciencia, y 3 de la mención o del perfil TP.
-  pool=subjects.flatMap(sub=>list(BANK.filter(q=>q.examEligible!==false&&q.module==='MC'&&q.subject===sub),9));
-  if(track==='TP')pool.push(...subjects.flatMap(sub=>list(BANK.filter(q=>q.examEligible!==false&&q.module==='MTP'&&q.subject===sub),1)));
-  else pool.push(...list(BANK.filter(q=>q.examEligible!==false&&q.module==='ME'&&q.subject===track),3));
+  pool=subjects.flatMap(sub=>list(ELIGIBLE.filter(q=>q.module==='MC'&&q.subject===sub),9));
+  if(track==='TP')pool.push(...subjects.flatMap(sub=>list(ELIGIBLE.filter(q=>q.module==='MTP'&&q.subject===sub),1)));
+  else pool.push(...list(ELIGIBLE.filter(q=>q.module==='ME'&&q.subject===track),3));
  }else if(mode==='express'){
   // 7 comunes + 3 de especialidad (aproximación a 54/26 de la prueba oficial).
   if(track==='TP'){
    const rotated=subjects[Math.floor(Math.random()*subjects.length)];
-   pool=subjects.flatMap(sub=>adapted(BANK.filter(q=>q.examEligible!==false&&q.module==='MC'&&q.subject===sub),sub===rotated?3:2));
-   pool.push(...subjects.flatMap(sub=>adapted(BANK.filter(q=>q.examEligible!==false&&q.module==='MTP'&&q.subject===sub),1)));
+   pool=subjects.flatMap(sub=>adapted(ELIGIBLE.filter(q=>q.module==='MC'&&q.subject===sub),sub===rotated?3:2));
+   pool.push(...subjects.flatMap(sub=>adapted(ELIGIBLE.filter(q=>q.module==='MTP'&&q.subject===sub),1)));
   }else{
    const others=subjects.filter(sub=>sub!==track);
-   pool.push(...adapted(BANK.filter(q=>q.examEligible!==false&&q.module==='MC'&&q.subject===track),2));
-   pool.push(...adapted(BANK.filter(q=>q.examEligible!==false&&q.module==='MC'&&q.subject===others[0]),3));
-   pool.push(...adapted(BANK.filter(q=>q.examEligible!==false&&q.module==='MC'&&q.subject===others[1]),2));
-   pool.push(...adapted(BANK.filter(q=>q.examEligible!==false&&q.module==='ME'&&q.subject===track),3));
+   pool.push(...adapted(ELIGIBLE.filter(q=>q.module==='MC'&&q.subject===track),2));
+   pool.push(...adapted(ELIGIBLE.filter(q=>q.module==='MC'&&q.subject===others[0]),3));
+   pool.push(...adapted(ELIGIBLE.filter(q=>q.module==='MC'&&q.subject===others[1]),2));
+   pool.push(...adapted(ELIGIBLE.filter(q=>q.module==='ME'&&q.subject===track),3));
   }
  }else if(mode==='mixto'){
-  pool=subjects.flatMap(sub=>adapted(BANK.filter(q=>q.examEligible!==false&&q.module==='MC'&&q.subject===sub),3));
+  pool=subjects.flatMap(sub=>adapted(ELIGIBLE.filter(q=>q.module==='MC'&&q.subject===sub),3));
  }else if(mode==='completo'){
-  const eligible=BANK.filter(q=>q.examEligible!==false),family=q=>q.transferGroup||q.id;
+  const eligible=ELIGIBLE,family=q=>q.transferGroup||q.id;
   const distinct=(items,n)=>{const used=new Set();return list(items,items.length).filter(q=>{const key=family(q);if(used.has(key))return false;used.add(key);return true}).slice(0,n)};
-  const speciality=track==='TP'?eligible.filter(q=>q.module==='MTP'):distinct(eligible.filter(q=>q.module==='ME'&&q.subject===track),26);
+  const tp=eligible.filter(q=>q.module==='MTP');
+  const speciality=track==='TP'?(tp.length>26?distinct(tp,26):tp):distinct(eligible.filter(q=>q.module==='ME'&&q.subject===track),26);
   const used=new Set(speciality.map(family));
   const common=subjects.flatMap(sub=>distinct(eligible.filter(q=>q.module==='MC'&&q.subject===sub&&!used.has(family(q))),18));
   pool=[...common,...speciality];
@@ -100,15 +102,15 @@ function setup(mode){
  let pool=[];
  if(['diagnostico','express','mixto','completo'].includes(mode))pool=mixedSelection(mode);
  else if(mode==='errores'){
-  const targets=BANK.filter(q=>q.examEligible!==false&&pending.includes(q.id));
-  if(window.CachasteLearning){pool=window.CachasteLearning.transfer(BANK.filter(q=>q.examEligible!==false),history,[...lastResults,...history.slice(-30)],10)}else{
+  const targets=ELIGIBLE.filter(q=>pending.includes(q.id));
+  if(window.CachasteLearning){pool=window.CachasteLearning.transfer(ELIGIBLE,history,[...lastResults,...history.slice(-30)],10)}else{
    const topics=new Set(targets.map(q=>q.subject+'|'+q.area));
    const seen=new Set([...history.map(x=>x.id),...pending]);
-   pool=adapted(BANK.filter(q=>q.examEligible!==false&&topics.has(q.subject+'|'+q.area)&&!seen.has(q.id)),10);
+   pool=adapted(ELIGIBLE.filter(q=>topics.has(q.subject+'|'+q.area)&&!seen.has(q.id)),10);
   }
  }
- else if(subjects.includes(mode))pool=adapted(BANK.filter(q=>q.examEligible!==false&&q.subject===mode&&q.module==='MC'),8);
- else if(mode.startsWith('electivo:')){const sub=mode.slice(9);pool=adapted(BANK.filter(q=>q.examEligible!==false&&q.subject===sub&&q.module==='ME'),4)}
+ else if(subjects.includes(mode))pool=adapted(ELIGIBLE.filter(q=>q.subject===mode&&q.module==='MC'),8);
+ else if(mode.startsWith('electivo:')){const sub=mode.slice(9);pool=adapted(ELIGIBLE.filter(q=>q.subject===sub&&q.module==='ME'),4)}
  if(!pool.length){message('Por ahora no hay ejercicios pendientes en esta sección.');return}
  session={ids:pool.map(q=>q.id),index:0,selected:null,checked:false,hint:0,confidence:'duda',results:[],mode,track,started:Date.now(),deadline:mode==='completo'?Date.now()+160*60*1000:null,answers:{},flags:[]};
  examMap=false;examConfirm=false;
@@ -116,7 +118,7 @@ function setup(mode){
 }
 function backHome(){screen='home';showReview=false;store();render(true)}
 function resume(){if(!session)return;if(session.mode==='completo'&&Date.now()>=session.deadline){finishScienceExam();return}screen='quiz';render(true)}
-function answer(n){if(!session||session.checked||!Number.isInteger(n)||n<0||n>3)return;if(session.mode==='completo'&&Date.now()>=session.deadline){finishScienceExam();return}session.selected=n;if(session.mode==='completo')session.answers[selected().id]=n;store();render()}
+function answer(n){if(!session||session.checked||!Number.isInteger(n)||n<0||n>=selected().options.length)return;if(session.mode==='completo'&&Date.now()>=session.deadline){finishScienceExam();return}session.selected=n;if(session.mode==='completo')session.answers[selected().id]=n;store();render()}
 function hint(){if(!session||session.checked||session.hint>=2||['diagnostico','completo'].includes(session.mode))return;session.hint++;store();render()}
 function confidence(value){if(!session||session.checked||!['seguro','duda','azar'].includes(value))return;session.confidence=value;store();render()}
 function check(){if(!session||session.mode==='completo'||session.checked||session.selected===null)return;const q=selected();if(!q)return;
@@ -163,7 +165,7 @@ function scienceExamQuestion(){
  if(examConfirm)return '<div class="card"><h1>¿Entregar el ensayo?</h1><p>'+Object.values(session.answers).filter(n=>n!==null).length+' de 80 respuestas guardadas. Las preguntas en blanco se registrarán como no respondidas.</p><div class="actions"><button class="btn" onclick="examAction(&quot;finish&quot;)">Confirmar entrega</button><button class="btn secondary" onclick="examAction(&quot;continue&quot;)">Seguir revisando</button></div></div>';
  const map=examMap?'<nav class="question-map" aria-label="Preguntas del ensayo">'+session.ids.map((id,i)=>'<button class="'+(session.answers[id]!=null?'answered ':'')+(session.flags.includes(id)?'flagged':'')+'" aria-current="'+(i===session.index?'step':'false')+'" onclick="examJump('+i+')">'+(i+1)+'</button>').join('')+'</nav>':'';
  const options=q.options.map((x,n)=>'<button class="option '+(session.selected===n?'selected':'')+'" aria-pressed="'+(session.selected===n)+'" onclick="answer('+n+')">'+String.fromCharCode(65+n)+') '+esc(x)+'</button>').join('');
- return '<div class="timer" id="science-timer" role="timer">Tiempo restante: '+timeRemaining()+'</div><div class="actions"><button onclick="examAction(&quot;map&quot;)">Mapa de preguntas</button><button onclick="examAction(&quot;flag&quot;)">'+(session.flags.includes(q.id)?'Desmarcar':'Marcar para revisar')+'</button></div>'+map+'<div class="row"><span class="eyebrow">Ensayo · '+esc(q.subject)+' · '+esc(q.module)+'</span><span class="pill">'+(session.index+1)+' / 80</span></div><div class="card"><p class="small">'+esc(q.area)+'</p><h2>'+esc(q.question)+'</h2><div class="stack">'+options+'</div><p class="small">Puedes revisar y cambiar respuestas hasta entregar. El tutor se abre al finalizar.</p><div class="actions"><button class="btn secondary" onclick="examJump('+(session.index-1)+')" '+(session.index===0?'disabled':'')+'>Anterior</button><button class="btn" onclick="examAdvance()" '+(session.selected===null?'disabled':'')+'>'+(session.index===79?'Entregar ensayo':'Guardar y continuar →')+'</button><button class="btn secondary" onclick="examAdvance(true)">Omitir pregunta →</button></div></div><button class="btn secondary" onclick="backHome()">← Volver a Ciencias</button>';
+ return '<div class="timer" id="science-timer" role="timer">Tiempo restante: '+timeRemaining()+'</div><div class="actions"><button onclick="examAction(&quot;map&quot;)">Mapa de preguntas</button><button onclick="examAction(&quot;flag&quot;)">'+(session.flags.includes(q.id)?'Desmarcar':'Marcar para revisar')+'</button></div>'+map+'<div class="row"><span class="eyebrow">Ensayo · '+esc(q.subject)+' · '+esc(q.module)+'</span><span class="pill">'+(session.index+1)+' / 80</span></div><div class="card"><p class="small">'+esc(q.area)+'</p><h2>'+esc(q.question)+'</h2>'+(window.CachasteDailyVisual?.(q)||'')+'<div class="stack">'+options+'</div><p class="small">Puedes revisar y cambiar respuestas hasta entregar. El tutor se abre al finalizar.</p><div class="actions"><button class="btn secondary" onclick="examJump('+(session.index-1)+')" '+(session.index===0?'disabled':'')+'>Anterior</button><button class="btn" onclick="examAdvance()" '+(session.selected===null?'disabled':'')+'>'+(session.index===79?'Entregar ensayo':'Guardar y continuar →')+'</button><button class="btn secondary" onclick="examAdvance(true)">Omitir pregunta →</button></div></div><button class="btn secondary" onclick="backHome()">← Volver a Ciencias</button>';
 }
 function next(){if(!session||!session.checked)return;if(session.index===session.ids.length-1){screen='result';const copy=JSON.parse(JSON.stringify(session));session=null;remember(copy.mode,copy.results,copy.track);if(copy.mode==='diagnostico'&&copy.results.length===30)baseline={completed:true,track:copy.track,results:copy.results,updated:new Date().toISOString()};store();render(true);return}
  session.index++;session.selected=null;session.checked=false;session.hint=0;session.confidence='duda';showReview=false;displayMode='steps';store();render(true)}
@@ -228,7 +230,7 @@ function question(){if(session?.mode==='completo')return scienceExamQuestion();c
  const hintText=session.hint?'<div class="hint" role="status"><b>Pista '+session.hint+' de 2</b><p>'+esc(skillMap(q))+'</p>'+(session.hint===2?'<p><b>Primer paso:</b> '+esc(q.hint||q.steps[0])+'</p>':'')+'</div>':'';
  const confidencePanel='';
  const note=notes[q.id]?.note||'';
- return '<div class="row"><span class="eyebrow">'+esc(q.subject)+' · '+esc(q.module)+'</span><span class="pill">'+(session.index+1)+' / '+count+'</span></div><div class="bar"><div style="width:'+((session.index+1)/count*100)+'%"></div></div><div class="card"><p class="small">'+esc(q.area)+' · '+esc(q.skill)+'</p><h2>'+esc(q.question)+'</h2><div class="stack">'+options+'</div>'+(session.checked?feedback(q):(session.mode==='diagnostico'?'<p class="small">Este diagnóstico es tu punto de partida: primero responde por ti mismo; después podrás revisar cada explicación.</p>':hintText+'<div class="actions"><button class="btn soft" '+(session.hint===2?'disabled':'')+' onclick="hint()">'+(session.hint===0?'Necesito una pista':session.hint===1?'Dame otra pista':'Ya tienes dos pistas')+'</button></div>')+confidencePanel+'<div class="actions"><button class="btn" '+(session.selected===null?'disabled':'')+' onclick="check()">Comprobar respuesta</button></div>')+(session.checked?'<div class="actions"><button class="btn" onclick="next()">'+(session.index===count-1?'Ver mi resultado':'Siguiente pregunta →')+'</button></div>':'')+'</div>'+
+ return '<div class="row"><span class="eyebrow">'+esc(q.subject)+' · '+esc(q.module)+'</span><span class="pill">'+(session.index+1)+' / '+count+'</span></div><div class="bar"><div style="width:'+((session.index+1)/count*100)+'%"></div></div><div class="card"><p class="small">'+esc(q.area)+' · '+esc(q.skill)+'</p><h2>'+esc(q.question)+'</h2>'+(window.CachasteDailyVisual?.(q)||'')+'<div class="stack">'+options+'</div>'+(session.checked?feedback(q):(session.mode==='diagnostico'?'<p class="small">Este diagnóstico es tu punto de partida: primero responde por ti mismo; después podrás revisar cada explicación.</p>':hintText+'<div class="actions"><button class="btn soft" '+(session.hint===2?'disabled':'')+' onclick="hint()">'+(session.hint===0?'Necesito una pista':session.hint===1?'Dame otra pista':'Ya tienes dos pistas')+'</button></div>')+confidencePanel+'<div class="actions"><button class="btn" '+(session.selected===null?'disabled':'')+' onclick="check()">Comprobar respuesta</button></div>')+(session.checked?'<div class="actions"><button class="btn" onclick="next()">'+(session.index===count-1?'Ver mi resultado':'Siguiente pregunta →')+'</button></div>':'')+'</div>'+
  '<div class="card"><div class="row"><h3>¿Algo que corregir?</h3><button class="btn secondary" onclick="reviewToggle()">'+(showReview?'Cerrar':'Proponer corrección')+'</button></div><p class="small">Especialmente en Biología, puedes revisar científicamente la pregunta o proponer una explicación mejor. No cambia la pregunta automáticamente.</p>'+(showReview?'<label for="science-note">¿Qué cambiarías y por qué?</label><textarea id="science-note" maxlength="3000" placeholder="Ej.: la alternativa C también podría considerarse correcta si..." >'+esc(note)+'</textarea><button class="btn" onclick="saveNote()">Guardar mi observación</button>':note?'<p class="small">Ya tienes una observación guardada para esta pregunta.</p>':'')+'</div>'+
  '<button class="btn secondary" onclick="backHome()">← Volver a Ciencias</button>';
 }
@@ -248,7 +250,7 @@ function result(){
  const perSubject=subjects.map(sub=>{const items=results.filter(x=>x.subject===sub),correct=items.filter(x=>x.correct).length;return '<div class="science-subject-stat"><div class="row"><strong>'+esc(sub)+'</strong><span>'+correct+' de '+items.length+' aciertos</span></div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+(items.length?Math.round(correct/items.length*100):0)+'" aria-label="Aciertos en '+esc(sub)+'"><div style="width:'+(items.length?correct/items.length*100:0)+'%"></div></div><p class="small">'+(items.length?Math.round(correct/items.length*100)+'% de esta práctica.':'Sin preguntas en esta ronda.')+'</p></div>'}).join('');
  return '<span class="eyebrow">Resultado de Ciencias · las tres materias</span><h1>'+good+' de '+results.length+' correctas</h1><p>¡Bien por practicar! Revisa cómo te fue en cada materia: tu mención importa, pero también las otras ciencias.</p><div class="card"><div class="stat"><div><strong>'+good+'</strong><small>Aciertos totales</small></div><div><strong>'+assisted+'</strong><small>Con pistas</small></div><div><strong>'+pending.length+'</strong><small>Por reforzar</small></div></div><h2>Resultados por asignatura</h2>'+perSubject+diagnosticReport(results)+reviewResults(results)+'<h3 style="margin-top:22px">¿Qué hacemos ahora?</h3><div class="actions"><button class="btn" onclick="setup(&quot;modulo&quot;)">Otra práctica de Ciencias mixtas</button><button class="btn secondary" onclick="setup(&quot;errores&quot;)" '+(pending.length?'':'disabled')+'>Reforzar mis errores</button><button class="btn secondary" onclick="backHome()">Elegir mención</button><button class="btn secondary" onclick="progress()">Ver progreso completo</button></div></div>';
 }
-function reviewResults(rows){return '<h2>Revisa tus respuestas</h2>'+rows.map(r=>{const bankQ=BANK.find(x=>x.id===r.id),q=window.CachasteLearning.verifiedAssessmentQuestion(null,r,bankQ);if(!q)return '';return '<details class="review-item"><summary>'+(r.correct?'✓ ':'↗ ')+esc(q.question)+'</summary><p><strong>Tu respuesta:</strong> '+esc(r.selected==null?(r.unanswered?'Sin responder':'No guardada en la versión anterior'):q.options[r.selected])+'</p><p><strong>Correcta:</strong> '+esc(q.options[q.answer])+'</p>'+(r.selected!=null&&!r.correct?'<p>'+esc(q.explanations[r.selected])+'</p>':'')+'<h3>Paso a paso</h3><ol>'+q.steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol><h3>Más fácil</h3><p>'+esc(q.easy)+'</p><h3>Con un ejemplo</h3><p>'+esc(q.example)+'</p></details>'}).join('')}
+function reviewResults(rows){return '<h2>Revisa tus respuestas</h2>'+rows.map(r=>{const bankQ=BANK.find(x=>x.id===r.id),q=window.CachasteLearning.verifiedAssessmentQuestion(null,r,bankQ);if(!q)return '';return '<details class="review-item"><summary>'+(r.correct?'✓ ':'↗ ')+esc(q.question)+'</summary>'+(window.CachasteDailyVisual?.(q)||'')+'<p><strong>Tu respuesta:</strong> '+esc(r.selected==null?(r.unanswered?'Sin responder':'No guardada en la versión anterior'):q.options[r.selected])+'</p><p><strong>Correcta:</strong> '+esc(q.options[q.answer])+'</p>'+(r.selected!=null&&!r.correct?'<p>'+esc(q.explanations[r.selected])+'</p>':'')+'<h3>Paso a paso</h3><ol>'+q.steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol><h3>Más fácil</h3><p>'+esc(q.easy)+'</p><h3>Con un ejemplo</h3><p>'+esc(q.example)+'</p></details>'}).join('')}
 function sciencePast(index){const a=assessments[index];if(a){lastResults=a.results;screen='result';render(true)}}
 function scienceHistory(){return '<h2>Historial de sesiones</h2>'+assessments.map((a,i)=>'<button class="history-item" onclick="sciencePast('+i+')">'+esc(a.mode)+' · '+a.correct+'/'+a.total+' · '+esc(new Date(a.at).toLocaleDateString('es-CL'))+'</button>').reverse().join('')}
 function progress(){screen='progress';render(true)}
