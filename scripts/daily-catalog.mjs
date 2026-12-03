@@ -1,4 +1,5 @@
 import vm from 'node:vm';
+import {addPaesFormat} from './paes-format-catalog.mjs';
 import {reviewedTransfers} from './editorial-transfers-20261020.mjs';
 import {readFileSync} from 'node:fs';
 import {loadBanks} from './load-banks.mjs';
@@ -20,7 +21,7 @@ const batches=[undefined,transferCasesBatch2,transferCasesBatch3,transferCasesBa
  transferCasesBatch5,transferCasesBatch6,transferCasesBatch7,transferCasesBatch8,
  transferCasesBatch9,transferCasesBatch10,transferCasesBatch11,transferCasesBatch12,transferCasesBatch13];
 
-export function dailyCatalog({includeReviewed=true}={}){
+export function dailyCatalog({includeReviewed=true,paesFormat='off'}={}){
  const ctx=vm.createContext({});
  for(const file of ['learning-core.js','editorial-revisions.js'])vm.runInContext(readFileSync(new URL('../'+file,import.meta.url),'utf8'),ctx);
  vm.runInContext(readFileSync(new URL('../daily-curriculum.js',import.meta.url),'utf8'),ctx);
@@ -37,5 +38,6 @@ export function dailyCatalog({includeReviewed=true}={}){
  for(const batch of batches)items.push(...buildTransfers(items,batch));
  if(includeReviewed)items.push(...buildTransfers(items,reviewedTransfers));
  ctx.CachasteEditorial.apply(items);
+ addPaesFormat(items,all.texts,ctx.CachasteLearning,paesFormat);
  return {items,texts:all.texts};
 }

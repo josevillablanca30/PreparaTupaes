@@ -1,0 +1,6 @@
+{
+  "reviewedRevision": "131f58c8aacff8c6118db41f003ec6d5eac144cc",
+  "expectedProductionRevision": "1fb95cbfd686fc8a698e8060e6c4136c9692371c",
+  "scope": "basic-web-access-only",
+  "preservePayments": true
+}
