@@ -18,6 +18,8 @@ export function competitionRows({items,texts}=dailyCatalog()){
   }:visual?.type==='box'?{
    title:visual.caption,
    paragraphs:visual.summaries.map(([min,q1,median,q3,max],i)=>visual.labels[i]+': mínimo '+min+' · Q1 '+q1+' · mediana '+median+' · Q3 '+q3+' · máximo '+max)
+  }:q.id==='PF-M2-14'?{
+   title:visual.caption,paragraphs:visual.labels.map((label,i)=>label+' s: '+visual.values[i]+' cm')
   }:null;
   const hash=createHash('sha256').update(JSON.stringify([q.question,q.options,q.answer,q.visual||null,passage||null])).digest('hex');
   return {key:q.key,subject:q.subjectKey,track:q.subject||null,module:q.module||null,family:q.family,concept:q.concept,axis:q.axis,difficulty:String(q.difficulty||'orientativa'),eligible:!q.supplementary&&q.examEligible!==false,hash,answer:q.answer,

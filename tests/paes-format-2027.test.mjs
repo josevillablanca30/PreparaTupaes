@@ -18,11 +18,11 @@ function engine(cat,start=new Map()){
 test('Lote PAES: claves únicas, versiones históricas íntegras, cuatro opciones y suficiencia con cinco',()=>{
  const prior=active.items.filter(q=>q.origin!==formatOrigin);
  assert.deepEqual(prior.map(q=>[q.key,L.assessmentVersion(q)]),before.items.map(q=>[q.key,L.assessmentVersion(q)]));
- assert.equal(new Set(active.items.map(q=>q.key)).size,865);
+ assert.equal(new Set(active.items.map(q=>q.key)).size,898);
  assert.equal(new Set(active.items.map(q=>q.question.trim())).size,
-  new Set(before.items.map(q=>q.question.trim())).size+63);
+  new Set(before.items.map(q=>q.question.trim())).size+96);
  const counts=Object.fromEntries(['M1','M2','Lectura','Ciencias','Historia'].map(s=>[s,added.filter(q=>q.subjectKey===s).length]));
- assert.deepEqual(counts,{M1:9,M2:9,Lectura:18,Ciencias:18,Historia:9});
+ assert.deepEqual(counts,{M1:14,M2:14,Lectura:27,Ciencias:27,Historia:14});
  for(const q of added){
   assert.equal(q.options.length,q.area==='Suficiencia de datos'||q.id==='PF-SCI-06'?5:4);
   assert.equal(new Set(q.options).size,q.options.length);
@@ -126,5 +126,5 @@ test('Claves y lectura de los nuevos estímulos de la ampliación',()=>{
  assert.equal((2/.020)/(2/.040),2);
  assert.deepEqual([20,35,50,60].map((inc,i)=>Math.abs(inc-[19,36,65,59][i])),[1,1,15,1]);
  assert.deepEqual([0,1,2].map(i=>[4,2,6][i]-6),[-2,-4,0]);
- assert.deepEqual(Array.from(active.texts.filter(p=>p.formatBlock),p=>active.items.filter(q=>q.passageId===p.id&&!q.formatArchived).length),[9,9]);
+ assert.deepEqual(Array.from(active.texts.filter(p=>p.formatBlock),p=>active.items.filter(q=>q.passageId===p.id&&!q.formatArchived).length),[9,9,9]);
 });
