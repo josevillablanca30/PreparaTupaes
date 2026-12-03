@@ -9,7 +9,7 @@ permissions:
   actions: read
 concurrency:
   group: cachaste-final-signed-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   signing-preflight:
     runs-on: ubuntu-latest
