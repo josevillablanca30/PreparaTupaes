@@ -23,11 +23,11 @@ async function enter(page){
 const catalogue=dailyCatalog({paesFormat:'active'});
 const item=id=>catalogue.items.find(q=>q.key.endsWith(':'+id));
 const specs=[
- ['M1','index.html','PF-M1-01',65,'table'],
- ['M2','m2.html','PF-M2-01',55,'svg[role="img"]'],
- ['Lectura','reading.html','PF-LEC-01',65,'text=Un patio después de la lluvia'],
- ['Ciencias','science.html','PF-SCI-01',80,'table'],
- ['Historia','history.html','PF-HIS-01',65,'.question-sources']
+ ['M1','index.html','PF-M1-13',65,'table'],
+ ['M2','m2.html','PF-M2-14',55,'svg[role="img"]'],
+ ['Lectura','reading.html','PF-LEC-19',65,'text=Cuando un dato cambia de escala'],
+ ['Ciencias','science.html','PF-SCI-19',80,'table'],
+ ['Historia','history.html','PF-HIS-10',65,'.question-sources']
 ];
 for(const [subject,file,id,count,stimulus] of specs)test('Ensayo completo con formato PAES · '+subject,async({page,request},info)=>{
  await request.post('/__qa/control',{data:{reset:true}});
@@ -51,9 +51,9 @@ for(const [subject,file,id,count,stimulus] of specs)test('Ensayo completo con fo
   const ids=await session(),index=ids.indexOf(id);
   expect(index).toBeGreaterThanOrEqual(0);
   if(subject==='Lectura'){
-   expect(ids.filter(id=>id.startsWith('PF-LEC')).length).toBe(18);
+   expect(ids.filter(id=>id.startsWith('PF-LEC')).length).toBe(27);
    expect(ids).not.toContain('LEC-112');
-   expect(ids.slice(index,index+9).every(id=>id.startsWith('PF-LEC'))).toBe(true);
+   expect(ids.slice(index,index+9)).toEqual(Array.from({length:9},(_,i)=>'PF-LEC-'+(19+i)));
    const literary=ids.indexOf('PF-LEC-10');
    expect(ids.slice(literary,literary+9)).toEqual(Array.from({length:9},(_,i)=>'PF-LEC-'+(10+i)));
    await page.evaluate(n=>readingExamJump(n),literary);
@@ -80,7 +80,7 @@ for(const [subject,file,id,count,stimulus] of specs)test('Ensayo completo con fo
 });
 
 test('Duelo web muestra los datos de la tabla en el visor compatible',async({page,request},info)=>{
- const {key,body}=competitionRows(catalogue).find(q=>q.key==='M1:PF-M1-01');
+ const {key,body}=competitionRows(catalogue).find(q=>q.key==='M1:PF-M1-13');
  await request.post('/__qa/control',{data:{reset:true,question:{key,question:body.question,options:body.options,visual:body.visual,passage:body.passage,concept:body.concept}}});
  await enter(page);
  await page.goto('/app/competencia.html#duelos');

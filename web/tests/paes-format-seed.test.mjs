@@ -27,8 +27,8 @@ test('Verificación Básica, dúo competitivo y archivo conservan claves, intent
  assert.equal((await db.query("select count(*)::int n from cachaste.questions where key like '%:PF-%' and eligible")).rows[0].n,0);
  await db.exec(paesFormatSeed('activate'));await db.exec(apply);await db.exec(stage);
  const newCount=async()=> (await db.query("select count(*)::int n from cachaste.questions where key like '%:PF-%'")).rows[0].n;
- assert.equal(await newCount(),63);
- assert.equal((await db.query('select count(*)::int n from cachaste_web.original_question_catalog')).rows[0].n,865);
+ assert.equal(await newCount(),96);
+ assert.equal((await db.query('select count(*)::int n from cachaste_web.original_question_catalog')).rows[0].n,898);
 
  const retired=()=>db.query(`select count(*)::int n from cachaste.questions where key='M2:M2-096' and not eligible`);
  await db.exec(paesFormatSeed('retire'));await db.exec(paesFormatSeed('retire'));
@@ -68,8 +68,8 @@ test('Verificación Básica, dúo competitivo y archivo conservan claves, intent
  for(let i=1;i<bank.length;i++)await rpc(db,2,'original','answer',{attemptId:activity.id,position:i,selectedIndex:bank[i].answer});
  await rpc(db,2,'original','complete',{attemptId:activity.id});
  await assert.rejects(rpc(db,2,'original','start',{...context,requestKey:randomUUID()}),/BASIC_QUOTA_EXHAUSTED/);
- assert.equal(await newCount(),63);
+ assert.equal(await newCount(),96);
  assert.equal((await db.query("select count(*)::int n from cachaste.questions where key like '%:PF-%' and eligible")).rows[0].n,0);
  await db.exec(apply);
- assert.equal((await db.query("select count(*)::int n from cachaste.questions where key like '%:PF-%' and eligible")).rows[0].n,63);
+ assert.equal((await db.query("select count(*)::int n from cachaste.questions where key like '%:PF-%' and eligible")).rows[0].n,96);
 });

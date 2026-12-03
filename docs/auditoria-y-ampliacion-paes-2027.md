@@ -33,3 +33,23 @@ La carga primero registra las versiones en ambos catálogos. El despliegue comer
 - Verificar la versión desplegada y activar usando `node scripts/paes-format-seed.mjs activate`.
 - Retirar de nuevos duelos usando `node scripts/paes-format-seed.mjs retire`. `restore` revierte esa lista en Duelos.
 - La versión comercial publica en `version.json` la cantidad de ítems de formato PAES y la cantidad de retiros. Google Play mantiene el paquete instalado hasta una nueva versión firmada.
+
+## Tercera tanda · diciembre de 2026
+
+Se incorporan 33 preguntas originales. El banco elegible pasa de 783 a 816 y el histórico llega a 898 registros. Este lote conserva las dos tandas anteriores y los 35 retiros auditados. No reescribe preguntas ni agrega retiros.
+
+| Prueba | Nuevas | Total con formato PAES del proyecto | Ejemplo de decisión |
+| --- | ---: | ---: | --- |
+| M1 | 5 | 14 | PF-M1-13 pondera grupos de tamaños diferentes antes de aceptar una conclusión porcentual. |
+| M2 | 5 | 14 | PF-M2-14 lee un ciclo en un gráfico y predice la posición del siguiente mínimo. |
+| Competencia Lectora | 9 | 27 | PF-LEC-23 interpreta para qué se contraponen dos ejemplos de un mismo pasaje, que también sirve para ocho ítems más. |
+| Ciencias | 9 | 27 | PF-SCI-19 selecciona un par de montajes que aísla una variable. Se añaden tres ítems de módulo común, tres de mención y tres de técnico-profesional. |
+| Historia y Ciencias Sociales | 5 | 14 | PF-HIS-10 cruza dos fuentes simuladas para inferir que el acceso vial y el acceso al agua mejoraron a ritmos distintos. |
+
+Se usaron como referencia los facsímiles y clavijeros de Invierno rendidos del 15 al 17 de junio y las selecciones de la PAES Regular rendida del 30 de noviembre al 2 de diciembre. Ambas son aplicaciones de 2026 del Proceso de Admisión 2027. La referencia de la Regular es parcial por prueba. Los enunciados, datos, fuentes didácticas y alternativas del banco son originales.
+
+- [Pruebas oficiales y clavijeros de Invierno · DEMRE](https://demre.cl/publicaciones/2027/pruebas-oficiales-paes-invierno-p2027)
+- [Selecciones de la PAES Regular · DEMRE](https://demre.cl/publicaciones/2027/pruebas-oficiales-paes-regular-p2027)
+- [Material de preparación y temarios · Acceso Mineduc](https://acceso.mineduc.cl/material-de-preparacion-paes/)
+
+La carga individual usa `node scripts/paes-format-seed.mjs stage third` y se activa con `node scripts/paes-format-seed.mjs activate third`. El comando `archive third` excluye este lote de nuevas selecciones competitivas y conserva su consulta para intentos. Volver a la revisión pública anterior retira la selección del lote en los modos que usan el catálogo local.

@@ -3,15 +3,19 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {dailyCatalog} from './daily-catalog.mjs';
 import {competitionRows} from './competition-catalog.mjs';
+import {formatItems3} from '../content/paes-formato-tercera-2027.mjs';
 import {formatOrigin} from './paes-format-catalog.mjs';
 
 const json=value=>"'"+JSON.stringify(value).replaceAll("'","''")+"'::jsonb";
 
-export function paesFormatSeed(action){
+export function paesFormatSeed(action,batch='all'){
+ if(!['all','third'].includes(batch))throw Error('Lote desconocido: '+batch);
+ if(batch==='third'&&['retire','restore'].includes(action))throw Error('La tercera tanda no incluye retiros');
  const ctx=vm.createContext({});
  vm.runInContext(readFileSync(new URL('../learning-core.js',import.meta.url),'utf8'),ctx);
  const catalogue=dailyCatalog({paesFormat:'active'});
- const questions=catalogue.items.filter(q=>q.origin===formatOrigin);
+ const thirdIds=new Set(formatItems3.map(q=>q.id));
+ const questions=catalogue.items.filter(q=>q.origin===formatOrigin&&(batch==='all'||thirdIds.has(q.key.split(':')[1])));
  const keys=new Set(questions.map(q=>q.key));
  const competitionCatalog=competitionRows(catalogue);
  if(['retire','restore'].includes(action)){
@@ -88,4 +92,4 @@ commit;
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
- process.stdout.write(paesFormatSeed(process.argv[2]));
+ process.stdout.write(paesFormatSeed(process.argv[2],process.argv[3]));

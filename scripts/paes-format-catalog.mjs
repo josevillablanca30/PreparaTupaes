@@ -1,5 +1,6 @@
 import {formatItems,formatPassage} from '../content/paes-formato-2027.mjs';
 import {formatItems2,formatPassage2} from '../content/paes-formato-ampliacion-2027.mjs';
+import {formatItems3,formatPassage3} from '../content/paes-formato-tercera-2027.mjs';
 import {auditRetirements} from '../content/paes-auditoria-2027.mjs';
 
 export const formatOrigin='original-formato-paes-2027';
@@ -10,8 +11,8 @@ export function addPaesFormat(items,texts,learning,mode){
 
  const byKey=new Map(items.map(q=>[q.key,q]));
  const keys=new Set(byKey.keys());
- const passages=new Map([formatPassage,formatPassage2].map(p=>[p.id,p]));
- const added=[...formatItems,...formatItems2].map(row=>{
+ const passages=new Map([formatPassage,formatPassage2,formatPassage3].map(p=>[p.id,p]));
+ const added=[...formatItems,...formatItems2,...formatItems3].map(row=>{
   const base=byKey.get(row.base);
   if(!base)throw Error('Falta el ítem de referencia '+row.base);
   const subject=base.subjectKey;
