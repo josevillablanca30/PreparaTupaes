@@ -1,4 +1,4 @@
-name: Cachaste final signed AAB - no Play publication
+name: Cachaste Android 53 - AAB firmado
 on:
   workflow_dispatch:
   push:
