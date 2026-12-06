@@ -6,7 +6,7 @@ test('Free selector preserves all paid plans and opens the existing educational 
  assert.match(source,/<h3>Plan Básico<\/h3><p class="price">Gratis<\/p>/);
  assert.match(source,/data-action="basic">Empezar gratis/);
  assert.match(source,/price-grid">'\+basic\+cards/);
- assert.match(source,/location.assign\('\/app\/inicio.html'\)/);
+ assert.match(source,/location.assign\(next.startsWith\('\/sala\.html'\)\?next:'\/app\/inicio\.html'\)/);
  const {PLANS}=await import('../shared/config.mjs');
  assert.deepEqual(Object.fromEntries(Object.entries(PLANS).map(([k,v])=>[k,v.amount])),{mensual:7990,semanal:2490,anual:64990});
 });

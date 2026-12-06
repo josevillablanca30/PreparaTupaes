@@ -92,7 +92,7 @@ function emailForm(){
  const email='<label>Correo electrónico<input name="email" type="email" autocomplete="email" maxlength="254" value="'+esc(emailDraft)+'" required></label>';
  const back='<button type="button" class="text-button" data-action="login-form">Volver a iniciar sesión</button>';
  if(emailMode==='confirm')return '<section aria-labelledby="confirm-heading"><h2 id="confirm-heading">Confirma tu correo</h2><p>Ingresa el código que enviamos a '+esc(emailDraft)+'.</p><form id="verify-signup-form"><label>Código del correo<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label><button type="submit">Verificar correo</button><button type="button" class="secondary" data-action="resend-signup">Reenviar código</button>'+back+'</form></section>';
- if(emailMode==='signup')return '<section aria-labelledby="signup-heading"><h2 id="signup-heading">Crea tu cuenta</h2><form id="signup-form">'+email+'<label>Contraseña nueva<input name="password" type="password" autocomplete="new-password" minlength="12" required></label><p class="legal-note">Usa al menos 12 caracteres.</p><button type="submit">Crear mi cuenta</button>'+back+'</form></section>';
+ if(emailMode==='signup')return '<section aria-labelledby="signup-heading"><h2 id="signup-heading">Registro con correo</h2><form id="signup-form">'+email+'<label>Contraseña nueva<input name="password" type="password" autocomplete="new-password" minlength="12" required></label><p class="legal-note">Usa al menos 12 caracteres.</p><button type="submit">Crear mi cuenta</button>'+back+'</form></section>';
  return '<form id="login-form">'+email+'<label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label><button type="submit">Entrar a mi cuenta <span>→</span></button><button type="button" data-action="signup-form" class="secondary">Crear mi cuenta</button><button type="button" data-action="reset" class="text-button">Recuperar contraseña</button></form>';
 }
 function changeEmailMode(mode){
@@ -106,8 +106,9 @@ function plans({required=false,pending=false}={}){
  const complimentary=account?.access?.accessSource==='admin'||account?.complimentary?.active===true;
  const basicReady=config?.basicEnabled===true;
  const heading=required
-  ?'<h1 id="plans-title" tabindex="-1">'+(pending?'Tu suscripción está en revisión':'Elige tu plan')+'</h1><p class="access-state">'+(basicReady?'Comienza con Básica sin tarjeta o elige Premium con todos sus beneficios.':'Necesitas una suscripción vigente para entrar a tu preparación. Conoce los planes disponibles.')+'</p>'
-  :'<span class="eyebrow">Tu preparación completa</span><h2>Elige tu ritmo.</h2><p>Una sola suscripción para aprender y competir. Sin vidas limitadas.</p>';
+  ?'<h1 id="plans-title" tabindex="-1">'+(pending?'Tu suscripción está en revisión':'Elige tu plan')+'</h1><p class="access-state">Necesitas una suscripción vigente para entrar a tu preparación. Conoce los planes disponibles.</p>'
+  :'<h2 id="plans-title" tabindex="-1">Planes Premium</h2><p>Rinde ensayos completos y amplía tu práctica en las cinco asignaturas.</p>'+
+   (pending?'<p class="access-state">Tu suscripción está en revisión. Puedes seguir practicando con Básico.</p>':'');
  const cards=Object.entries(PLANS).map(([id,plan])=>{
   const cadence={semanal:'semana',mensual:'mes',anual:'año'}[id];
   const label=complimentary?'Acceso gratuito vigente':pending?'Esperando confirmación':billing.ready?'Elegir '+plan.name.toLowerCase():'Ver estado de apertura';
@@ -116,7 +117,7 @@ function plans({required=false,pending=false}={}){
    :{semanal:'Para una semana de práctica enfocada.',mensual:'Avanza a tu ritmo, un ratito cada día.',anual:'Tu preparación durante todo un año.'}[id];
   return '<article class="price-card '+(id==='mensual'?'featured':'')+'">'+(id==='mensual'?'<span class="price-tag">Elige tu mes de preparación</span>':'')+
    '<h3>'+plan.name+'</h3><p class="price">'+money(plan.amount)+'<small> / '+cadence+'</small></p><p>'+esc(description)+
-   '</p><ul><li>Las cinco asignaturas</li><li>Lecciones, tutor y ensayos</li><li>Rankings y duelos</li></ul><button type="button" data-plan="'+id+'" '+
+   '</p><ul><li>Las cinco asignaturas</li><li>Ensayos PAES completos</li><li>Rankings y duelos</li></ul><button type="button" data-plan="'+id+'" '+
    (complimentary||pending?'disabled':'')+'>'+label+'</button></article>';
  }).join('');
  const status=!billing.ready?'<p class="opening-note">Estamos preparando la apertura. La contratación todavía no está habilitada y no se realizarán cobros.</p>':
@@ -141,9 +142,12 @@ function render(){if(!config)return;
  }else if(user&&accountQuery().get('reauth')==='google'){
   root.innerHTML='<section class="account-card"><h1>Confirma tu acceso con Google</h1><p>Vuelve a elegir tu cuenta para confirmar la eliminación.</p><button type="button" class="google-signin" data-action="google">Confirmar con Google</button></section>';
  }else if(!user){
-  root.innerHTML='<section class="account-card"><span class="eyebrow">Un ratito a la vez</span><h1>Tu preparación comienza aquí.</h1><p>Una misma cuenta para tu aprendizaje y competencia. Tu progreso educativo web se guarda en tu cuenta.</p><button type="button" class="google-signin" data-action="google" aria-describedby="google-status"><img src="/icons/google-g.png" alt="" width="20" height="20"> Continuar con Google</button><p id="google-status" class="legal-note">'+
+  const registering=emailMode!=='login';
+  const title=registering?(config.basicEnabled===true?'Crea tu cuenta gratis':'Crea tu cuenta'):'Tu preparación comienza aquí.';
+  const introduction=location.hash==='#planes'?'Entra a tu cuenta para revisar los planes Premium.':registering&&config.basicEnabled===true?'Practica para la PAES y guarda tu avance. El Plan Básico es gratis y no pide tarjeta.':'Tu progreso educativo web se guarda en tu cuenta.';
+  root.innerHTML='<section class="account-card"><h1>'+title+'</h1><p>'+introduction+'</p><button type="button" class="google-signin" data-action="google" aria-describedby="google-status"><img src="/icons/google-g.png" alt="" width="20" height="20"> Continuar con Google</button><p id="google-status" class="legal-note">'+
    (config.googleAuthEnabled&&config.authReturnReady?'Usa tu cuenta de Google para entrar o registrarte.':'Acceso con Google en preparación. Aún no está habilitado.')+
-   '</p><div class="auth-divider"><span>o entra con tu correo</span></div>'+emailForm()+'<p class="legal-note">'+(config.basicEnabled===true?'Puedes empezar con Básica sin tarjeta y contratar Premium cuando quieras.':'El acceso educativo y competitivo requiere una suscripción vigente.')+' <a href="/privacidad.html">Privacidad</a> · <a href="/condiciones.html">Condiciones</a></p></section>';
+   '</p>'+(emailMode==='confirm'?'':'<div class="auth-divider"><span>'+(registering?'o regístrate con tu correo':'o entra con tu correo')+'</span></div>')+emailForm()+'<p class="legal-note">'+(config.basicEnabled===true?'Puedes empezar con Básica sin tarjeta y contratar Premium cuando quieras.':'El acceso educativo y competitivo requiere una suscripción vigente.')+' <a href="/privacidad.html">Privacidad</a> · <a href="/condiciones.html">Condiciones</a></p></section>';
  }else{
   const rows=subscriptionRows();
   const subscriptions=rows?'<section class="account-subscriptions" aria-label="Mis suscripciones">'+rows+'</section>':'';
@@ -155,7 +159,10 @@ function render(){if(!config)return;
     '<p class="access-state">Tu acceso está verificado.</p><div class="account-actions"><a class="primary-button" href="'+nextPage()+'">Continuar mi preparación <span>→</span></a>'+accountActions()+'</div></section>'+subscriptions+complimentary+(administrator?'':plans());
   }else{
    const pending=account.subscriptions?.some(s=>s.renews===true);
-   root.innerHTML=plans({required:true,pending})+(config?.basicEnabled===true?(basicSummary?renderBasicQuotaSummary(basicSummary):'<section class="account-card"><h2>Tu Básica</h2><p>No pudimos consultar tus cupos. Reintenta actualizar tu acceso.</p></section>'):'')+subscriptions+'<section class="account-card"><h2>Tu cuenta</h2>'+email+
+   const basicReady=config.basicEnabled===true;
+   const welcome=basicReady?'<section class="account-card"><h1 id="study-title" tabindex="-1">Tu preparación PAES está lista</h1><p>Elige una asignatura y empieza a practicar con tu Plan Básico.</p><div class="account-actions"><button type="button" data-action="basic">Ir a mi práctica gratis</button><a class="text-link" href="#planes">Comparar planes Premium</a></div></section>':'';
+   const quotas=basicReady?(basicSummary?renderBasicQuotaSummary(basicSummary):'<section class="account-card"><h2>Tu Básica</h2><p>No pudimos consultar tus cupos. Reintenta actualizar tu acceso.</p></section>'):'';
+   root.innerHTML=welcome+quotas+plans({required:!basicReady,pending})+subscriptions+'<section class="account-card"><h2>Tu cuenta</h2>'+email+
     '<div class="account-actions">'+accountActions()+'</div></section>';
   }
   if(account.isAdmin===true)root.insertAdjacentHTML('beforeend','<section class="account-card"><h2>Ventas y comisiones</h2><p>Exporta el registro verificado por días de Chile. Este reporte no reemplaza los documentos tributarios.</p><form id="sales-form"><label>Desde<input name="from" type="date" required></label><label>Hasta<input name="to" type="date" required></label><button type="submit">Descargar CSV</button></form></section>');
@@ -172,8 +179,9 @@ function openProfile(){
 function enterAccount(){
  if(!account?.user||openProfile())return;
  if(account.access?.active){location.assign(nextPage());return;}
- history.replaceState(null,'',location.pathname+location.search+'#planes');
- requestAnimationFrame(()=>document.getElementById('plans-title')?.focus());
+ const showPlans=config.basicEnabled!==true||location.hash==='#planes'||checkoutReturned;
+ if(showPlans&&location.hash!=='#planes')history.replaceState(null,'',location.pathname+location.search+'#planes');
+ requestAnimationFrame(()=>document.getElementById(showPlans?'plans-title':'study-title')?.focus());
 }
 root.addEventListener('input',e=>{
  const field=e.target.dataset.qaField;
@@ -219,7 +227,7 @@ root.addEventListener('submit',e=>{e.preventDefault();const values=new FormData(
   if(error)throw error;
   emailMode='login';
   await connect(true);
-  if(!account?.access?.active)notice('Correo confirmado. Elige un plan para comenzar.');
+  if(!account?.access?.active)notice('Correo confirmado.');
   enterAccount();
  }
  if(e.target.id==='recovery-form'){if(values.get('password')!==values.get('repeat')){notice('Las contraseñas deben coincidir.');return;}const{error}=await sdk.auth.updateUser({password:values.get('password')});if(error)throw error;await signout();recovering=false;notice('Contraseña actualizada. Vuelve a iniciar sesión.');}
@@ -317,6 +325,7 @@ document.querySelectorAll('[data-install]').forEach(b=>b.addEventListener('click
 (async()=>{
  try{
   config=await(await fetch('/api/config')).json();
+  if(config.signupEnabled===true&&accountQuery().get('crear')==='1')emailMode='signup';
   sdk=getWebClient(config);
   sdk.auth.onAuthStateChange(event=>{
    if(event==='PASSWORD_RECOVERY')recovering=true;
@@ -328,6 +337,7 @@ document.querySelectorAll('[data-install]').forEach(b=>b.addEventListener('click
   await connect(true);
   if(!recovering&&openProfile())return;
   render();
+  if(account?.user&&location.hash==='#planes')document.getElementById('plans-title')?.focus();
   await initPwa();
  }catch{
   notice('No logramos conectar tu cuenta. Revisa la conexión y vuelve a intentarlo.');

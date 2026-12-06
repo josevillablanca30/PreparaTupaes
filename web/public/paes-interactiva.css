@@ -7,7 +7,8 @@
 .deck-intro h1{font-size:clamp(3.25rem,7.6vw,7.45rem);line-height:.87;letter-spacing:-.09em;margin:0;color:#fff4ff}
 .deck-intro h1 em{font-style:normal;color:#d5ff9e}
 .deck-lead{color:#e9dbfa;font-size:clamp(.98rem,1.55vw,1.18rem);line-height:1.55;margin:1.5rem 0;max-width:31rem}
-.deck-actions{display:flex;gap:.75rem 1.2rem;align-items:center;flex-wrap:wrap}.deck-actions a,.deck-panel a{color:#f1e6ff;text-decoration:none;display:inline-flex;align-items:center;gap:.55rem;min-height:44px;font-weight:750}.deck-actions .deck-primary{color:#171026;background:#dcff9d;border-radius:.78rem;padding:.3rem 1rem;box-shadow:0 0 25px #b4f77029}
+.deck-actions{display:flex;gap:.75rem 1.2rem;align-items:center;flex-wrap:wrap}.deck-actions a,.deck-panel a{color:#f1e6ff;text-decoration:none;display:inline-flex;align-items:center;gap:.55rem;min-height:44px;font-weight:750}.deck-signup-note{font-size:.85rem;color:#d7cde8;margin:.45rem 0 0}
+.deck-actions .deck-primary{color:#171026;background:#dcff9d;border-radius:.78rem;padding:.3rem 1rem;box-shadow:0 0 25px #b4f77029}
 .deck-console{min-width:0;border:1px solid #947aba;background:#15152e;box-shadow:0 28px 70px #0607158c;border-radius:1.15rem;overflow:hidden}
 .deck-selector{display:grid;grid-template-columns:repeat(3,1fr);padding:.4rem;gap:.25rem;border-bottom:1px solid #544671}
 .deck-selector button,.deck-subjects button{appearance:none;border:1px solid transparent;background:transparent;color:#ebddff;border-radius:.55rem;min-width:0;min-height:44px;padding:.35rem .4rem;font:700 .82rem system-ui;cursor:pointer}

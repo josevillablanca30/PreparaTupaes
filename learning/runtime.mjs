@@ -96,7 +96,15 @@ function prepare(E){
   // Foundation micro-lessons remain readable; their separate local quiz cannot bypass the stage quota.
   if(['exam-mode','unit-exam','basic-start','basic-check','basic-next'].includes(action)){
    event.preventDefault();event.stopImmediatePropagation();
-   let note=document.querySelector('[data-learning-notice]');if(!note){note=document.createElement('p');note.dataset.learningNotice='';note.setAttribute('role','alert');root.before(note);}note.textContent=action==='exam-mode'||action==='unit-exam'?'El ensayo completo es exclusivo de Premium.':'Continúa desde las etapas de tu camino para guardar tu avance.';
+   const needsPremium=action==='exam-mode'||action==='unit-exam';
+   let note=document.querySelector('[data-learning-notice]');if(!note){note=document.createElement('p');note.dataset.learningNotice='';note.setAttribute('role','alert');root.before(note);}
+   note.textContent=needsPremium?'El ensayo completo es exclusivo de Premium.':'Continúa desde las etapas de tu camino para guardar tu avance.';
+   if(needsPremium&&!android){
+    const link=document.createElement('a');
+    link.href='/cuenta.html#planes';
+    link.textContent='Ver planes Premium';
+    note.append(' ',link);
+   }
   }
  },true);
  const verifyOnResume=async()=>{if(document.hidden)return;try{const tier=await refresh();await adapter.setTier(tier);sync?.setVerifiedOnly(tier==='basica');if(tier==='basica')sync?.pause();else sync?.resume();}catch{failed();}};
