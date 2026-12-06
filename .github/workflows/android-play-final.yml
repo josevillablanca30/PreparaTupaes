@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [codex/android-tutor-lab]
-    paths: ['android/app/build.gradle', 'learning/**', 'android/app/src/main/java/**', 'web/scripts/verify-android.mjs', '.github/workflows/android-play-final.yml', 'scripts/VerifyPlayBundle.java', 'scripts/verify-play-manifest.py', 'scripts/prepare-android-upgrade-qa.sh', 'scripts/run-android-upgrade-qa.sh', 'android/app/src/commercialAccessQa/java/cl/preparatupaes/app/UpgradePersistenceTest.java']
+    paths: ['android/app/build.gradle', 'learning/**', 'web/public/tutor-interactivo.*', 'web/public/sala*', 'scripts/android-interactive.mjs', 'android/app/src/main/java/**', 'web/scripts/verify-android.mjs', '.github/workflows/android-play-final.yml', 'scripts/VerifyPlayBundle.java', 'scripts/verify-play-manifest.py', 'scripts/prepare-android-upgrade-qa.sh', 'scripts/run-android-upgrade-qa.sh', 'android/app/src/commercialAccessQa/java/cl/preparatupaes/app/UpgradePersistenceTest.java']
 permissions:
   contents: read
   actions: read
