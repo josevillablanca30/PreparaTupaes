@@ -71,11 +71,28 @@ test('El tutor permite experimentar y luego aplicar la habilidad en otro caso',a
  await page.getByText('Comprueba lo aprendido con otro caso').click();
  await page.getByRole('button',{name:'La cantidad de agua'}).click();
  await expect(page.locator('[data-transfer-result]')).toContainText('Solo cambia el agua');
- await page.getByRole('button',{name:'Matemática',exact:true}).click();
+ await page.getByRole('button',{name:/^Matemática/}).click();
  await page.locator('[data-slope]').fill('-2');
  await expect(page.getByRole('img',{name:'Recta de pendiente -2'})).toBeVisible();
  await expect(page.locator('[data-lab-result]')).toContainText('baja 2');
- await page.getByRole('button',{name:'Lectora',exact:true}).click();
+ await page.getByRole('button',{name:/^Lectora/}).click();
  await page.getByRole('button',{name:/Cada vez que crujía/}).click();
  await expect(page.locator('[data-lab-result]')).toContainText('sostienen la inferencia');
+});
+
+test('La portada ofrece una simulación que responde sin iniciar sesión',async({page},testInfo)=>{
+ await page.goto('/');
+ const demo=page.locator('[data-lab-preview]');
+ await expect(demo.getByRole('img',{name:'Recta de pendiente 1'})).toBeVisible();
+ await demo.locator('[data-slope]').fill('3');
+ await expect(demo.locator('[data-equation]')).toHaveText('y = 3x');
+ await expect(demo.getByRole('img',{name:'Recta de pendiente 3'})).toBeVisible();
+ await page.getByRole('link',{name:'Abrir laboratorio'}).click();
+ await expect(page.getByRole('heading',{name:'Laboratorio interactivo'})).toBeVisible();
+ await page.locator('[data-water]').fill('70');
+ await expect(page.locator('[data-pod-reading]')).toHaveText('70 mL · 4 h');
+ await page.getByRole('button',{name:'Comparar montajes'}).click();
+ await expect(page.getByLabel('Explora, completado')).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+ await page.screenshot({path:testInfo.outputPath('laboratorio-ciencias.png'),fullPage:true});
 });

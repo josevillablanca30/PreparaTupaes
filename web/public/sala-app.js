@@ -18,6 +18,7 @@ const messages={
 };
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initial=game.innerHTML;
+const transport=window.CachasteRoomTransport;
 const storageKey='cachaste-friend-room-v1';
 let state=null, signature='', busy=false, offset=0, failures=0;
 function remember(code){
@@ -26,16 +27,17 @@ function remember(code){
 function remembered(){
  try{return sessionStorage.getItem(storageKey);}catch{return null;}
 }
-function roomUrl(code){return '/sala.html'+(validCode(code)?'?sala='+code:'');}
+function roomUrl(code){return (transport?.pagePath||'/sala.html')+(validCode(code)?'?sala='+code:'');}
 function notice(message=''){if(status.textContent!==message)status.textContent=message;}
 function signIn(){
  const code=state?.code||(validCode(invite)?invite:game.querySelector('[name="code"]')?.value.trim().toUpperCase());
  const link=document.createElement('a');
- link.href='/cuenta.html?'+new URLSearchParams({next:roomUrl(code)});
+ link.href=transport?.accountUrl||'/cuenta.html?'+new URLSearchParams({next:roomUrl(code)});
  link.textContent='Entrar con mi cuenta';
  status.replaceChildren(document.createTextNode(messages.AUTH_REQUIRED+' '),link);
 }
 async function rpc(action,data={}){
+ if(transport)return transport.call(action,data);
  const r=await fetch('/api/friend-room',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-cachaste-request':'1'},
   body:JSON.stringify({action,data})});
  const result=await r.json();
@@ -140,7 +142,7 @@ document.addEventListener('click',async event=>{
  if(action==='new'){state=null;remember('');history.replaceState(null,'',roomUrl(''));showForm();notice();return;}
  if(!state)return;
  if(action==='copy'){
-  const link=new URL(roomUrl(state.code),location.origin).href;
+  const link=transport?.inviteUrl?.(state.code)||new URL(roomUrl(state.code),location.origin).href;
   try{await navigator.clipboard.writeText(link);notice('Enlace copiado.');}
   catch{notice('Comparte este enlace: '+link);}
   return;
