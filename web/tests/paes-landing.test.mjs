@@ -12,7 +12,7 @@ test('public plans keep Basic first and preserve Premium prices and destinations
     assert.ok(card.includes('href="/cuenta.html#planes"'));
   });
   assert.match(cards[0], /Empezar gratis/);
-  assert.match(html, /class="primary-button" href="\/cuenta.html#planes">Empezar gratis/);
+  assert.match(html, /class="deck-primary" href="\/cuenta.html">Empezar gratis/);
 });
 test('public landing describes the available preparation without obsolete testing notices', () => {
   assert.doesNotMatch(html,/pruebas cerradas|etapa de pruebas|acceso de prueba|cobros .*no están habilitados|Versión de revisión/i);

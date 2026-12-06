@@ -146,5 +146,9 @@
    checkpoint(lab,'transfer',correct);
   }
  });
- if(stage)document.querySelector('[data-open-lab]').click();
+ if(stage){
+  const subject=new URLSearchParams(location.search).get('materia');
+  const preferred=subject==='lectora'?'evidencia':['m1','m2'].includes(subject)?'pendiente':'experimento';
+  document.querySelector('[data-open-lab="'+preferred+'"]').click();
+ }
 })();
