@@ -1,4 +1,4 @@
-name: Cachaste Android 54 - AAB firmado
+name: Cachaste Android 54 · Sala y Laboratorio
 on:
   workflow_dispatch:
   push:
