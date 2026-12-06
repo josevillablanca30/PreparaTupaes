@@ -51,6 +51,14 @@ public class CommercialAccessTest {
         waitFor("location.hash==='#perfil'&&document.getElementById('auth-form')");
         open("https://appassets.androidplatform.net/assets/suscripcion.html");locked();
     }
+    @Test public void tutorAndBothDuelEntriesLoadFromBundledAssets()throws Exception{
+        open("https://appassets.androidplatform.net/assets/tutor-interactivo.html");
+        waitFor("document.querySelector('[data-water]') && document.querySelector('a[href=\"sala.html\"]') && document.querySelector('a[href=\"competencia.html#duelos\"]')");
+        js("const control=document.querySelector('[data-water]'); control.value='60'; control.dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('[data-compare]').click(); true");
+        waitFor("document.querySelector('[data-lab-result]')?.textContent.includes('Aislaste el agua')");
+        js("document.querySelector('a[href=\"sala.html\"]').click();true");
+        waitFor("location.pathname.endsWith('/sala.html')&&window.CachasteRoomTransport&&document.getElementById('room-form')");
+    }
     @Test public void clientMessagesCannotInventAServerLease()throws Exception{
         waitFor("window.CachasteAccess");
         js("window.accessReply=null;CachasteAccess.onmessage=e=>window.accessReply=JSON.parse(e.data);CachasteAccess.postMessage(JSON.stringify({id:'forged-access',action:'verify',userId:'10000000-0000-4000-8000-000000000001',token:'forged',active:true,validUntilMs:9999999999999}));true");

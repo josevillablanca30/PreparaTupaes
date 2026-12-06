@@ -1,8 +1,8 @@
-name: Cachaste Android 53 - AAB firmado
+name: Cachaste Android 54 - AAB firmado
 on:
   workflow_dispatch:
   push:
-    branches: [codex/android-paes-53]
+    branches: [codex/android-tutor-lab]
     paths: ['android/app/build.gradle', 'learning/**', 'android/app/src/main/java/**', 'web/scripts/verify-android.mjs', '.github/workflows/android-play-final.yml', 'scripts/VerifyPlayBundle.java', 'scripts/verify-play-manifest.py', 'scripts/prepare-android-upgrade-qa.sh', 'scripts/run-android-upgrade-qa.sh', 'android/app/src/commercialAccessQa/java/cl/preparatupaes/app/UpgradePersistenceTest.java']
 permissions:
   contents: read
@@ -71,6 +71,9 @@ jobs:
           JS
           for subject in m2 science history; do grep -Fq 'daily-visuals.js' "android/app/src/main/assets/$subject.html"; done
           grep -Fq 'M1:PF-M1-13' android/app/src/main/assets/index.html
+          grep -Fq 'Tutor interactivo' android/app/src/main/assets/inicio.html
+          grep -Fq 'sala-native.js' android/app/src/main/assets/sala.html
+          test -s android/app/src/main/assets/tutor-interactivo.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -105,10 +108,10 @@ jobs:
           actual=$(openssl x509 -in play-delivery/upload-certificate.pem -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr 'A-F' 'a-f')
           test "$actual" = "$EXPECTED_UPLOAD_SHA256" || { echo '::error::La clave no coincide con el certificado de carga fijado y confirmado por el titular.'; exit 1; }
           gradle -p android --no-daemon :app:lintRelease :app:bundleRelease
-          cp android/app/build/outputs/bundle/release/app-release.aab play-delivery/Cachaste-1.5.0-rc21-53.aab
-          java scripts/VerifyPlayBundle.java play-delivery/Cachaste-1.5.0-rc21-53.aab "$EXPECTED_UPLOAD_SHA256" > play-delivery/verification.json
-          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=play-delivery/Cachaste-1.5.0-rc21-53.aab
-          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=play-delivery/Cachaste-1.5.0-rc21-53.aab --module=base > play-delivery/AndroidManifest.xml
+          cp android/app/build/outputs/bundle/release/app-release.aab play-delivery/Cachaste-1.5.0-rc21-54.aab
+          java scripts/VerifyPlayBundle.java play-delivery/Cachaste-1.5.0-rc21-54.aab "$EXPECTED_UPLOAD_SHA256" > play-delivery/verification.json
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=play-delivery/Cachaste-1.5.0-rc21-54.aab
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=play-delivery/Cachaste-1.5.0-rc21-54.aab --module=base > play-delivery/AndroidManifest.xml
           python3 scripts/verify-play-manifest.py play-delivery/AndroidManifest.xml > play-delivery/manifest-verification.json
           printf '%s\n' "$GITHUB_SHA" > play-delivery/source-commit.txt
           sha256sum play-delivery/*.aab > play-delivery/SHA256SUMS.txt
@@ -117,7 +120,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/cachaste-upload.jks"
       - uses: actions/upload-artifact@v4
         with:
-          name: Cachaste-Play-SIGNED-53-${{ github.sha }}
+          name: Cachaste-Play-SIGNED-54-${{ github.sha }}
           path: play-delivery/
           if-no-files-found: error
           retention-days: 30

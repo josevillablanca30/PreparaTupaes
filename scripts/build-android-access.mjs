@@ -5,6 +5,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {build} from 'esbuild';
 import {renderCommercialTerms,renderCommercialPrivacy} from '../web/shared/commercial-terms.mjs';
 import {adaptOriginalLearning,adaptConsumptionCompetition} from '../learning/presentation.mjs';
+import {installInteractiveAndroid} from './android-interactive.mjs';
 import {dailyCatalog} from './daily-catalog.mjs';
 import {addClassicFormatToPage} from './paes-format-catalog.mjs';
 // Preserve the latest approved Android presentation, including profile photos and legibility.
@@ -50,3 +51,5 @@ for(const name of ['inicio.html','index.html','science.html','reading.html','m2.
  text=text.replace(/https:\/\/[^'"<> ]+\/(privacidad|condiciones|eliminar-cuenta)(?:\.html)?/g,(_,page)=>page+'.html');
  await writeFile('dist/'+name,text);
 }
+
+await installInteractiveAndroid();
