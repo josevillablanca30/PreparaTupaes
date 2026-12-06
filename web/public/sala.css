@@ -1,0 +1,28 @@
+:root{color-scheme:dark;font-family:system-ui,sans-serif;color:#fff4ff;background:#151122;--panel:#231c36;--line:#51426a;--accent:#e8b5ff;--ink:#27133c}
+*{box-sizing:border-box}
+body{margin:0}
+a{color:var(--accent)}
+button,input,select{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffd76b;outline-offset:3px}
+.room-nav{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem clamp(1rem,4vw,3rem);border-bottom:1px solid var(--line);background:#1b142b}
+.room-nav a{display:flex;align-items:center;gap:.45rem;text-decoration:none;font-weight:700}
+.room{width:min(100% - 2rem,48rem);margin:2.25rem auto 3rem}
+.room-title p{margin:0;color:#d9b7f2;font-weight:750}
+h1{font-size:clamp(2rem,8vw,4rem);margin:.2rem 0 1.1rem;line-height:1;letter-spacing:-.045em}
+h2{margin:.1rem 0 .65rem}
+.room-card{background:var(--panel);border:1px solid var(--line);border-radius:1.15rem;padding:clamp(1rem,4vw,1.65rem);margin:1rem 0}
+.room-card p{line-height:1.5}
+label{display:grid;gap:.37rem;margin:.6rem 0;font-weight:650}
+input,select{width:100%;min-height:44px;background:#191227;color:inherit;border:1px solid #7f6a9c;border-radius:.55rem;padding:.6rem;min-width:0}
+button{min-height:44px;cursor:pointer;color:var(--ink);background:var(--accent);border:1px solid transparent;border-radius:.7rem;padding:.55rem .85rem;font-weight:750}
+button:disabled{cursor:default;opacity:.67}
+.room-secondary{color:#fff4ff;background:#34264c;border-color:#8069a2}
+.room-actions{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
+.room-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.55rem;list-style:none;padding:0}
+.room-board li{border:1px solid var(--line);border-radius:.65rem;background:#1d152d;padding:.65rem;overflow-wrap:anywhere}
+.room-score{display:block;color:#e9bdff}.room-timer{font-variant-numeric:tabular-nums;color:#ffd76b;font-weight:750}
+.room-options{display:grid;gap:.5rem}.room-options button{text-align:left;background:#34264c;color:#fff;border-color:#8069a2}
+.room-options .is-right{background:#204739;border-color:#91e7bf;color:#edfff6}
+.room-options .is-selected{outline:2px solid #ffd76b}
+.room-data{line-height:1.55}.room-data figure{margin:0;max-width:100%}.room-data svg{width:100%;height:auto}
+#room-status:not(:empty){color:#ffd76b}

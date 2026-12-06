@@ -4,7 +4,7 @@ import{classifyDailyAdmission}from'../shared/basic-completion-contract.mjs';
 import{prepareBasicIssuance}from'./basic-issuance.mjs';
 import{publicOfflineKey,offlineLicense,safeJson}from'./offline.mjs';
 const COOKIE='cachaste_web_session';
-const PUBLIC_HTML_ALIASES=new Map([['/index.html','/'],...['cuenta','recuperar','privacidad','condiciones','eliminar-cuenta','offline'].map(name=>['/'+name+'.html','/'+name])]);
+const PUBLIC_HTML_ALIASES=new Map([['/index.html','/'],...['cuenta','recuperar','privacidad','condiciones','eliminar-cuenta','offline','sala'].map(name=>['/'+name+'.html','/'+name])]);
 const SEARCH_ORIGIN='https://sitecacho.cl';
 const SEARCH_PAGES=['/','/privacidad.html','/condiciones.html','/eliminar-cuenta.html'];
 const COMPETITION_PAGE='/app/competencia.html';
@@ -78,6 +78,22 @@ export function createGateway({fetcher=fetch,now=()=>Date.now(),revision='local'
     if(!sameOrigin(req))return json({error:'ORIGIN_DENIED'},403);
     const token=bearer(req)||cookie(req);if(token){const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,'0')).join('');grants.delete(hash);}
     return json({signedOut:true},200,{'set-cookie':`${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${url.protocol==='https:'?'; Secure':''}`});
+   }
+   if(path==='/api/friend-room'&&req.method==='POST'){
+    if(!sameOrigin(req))return json({error:'ORIGIN_DENIED'},403);
+    const token=bearer(req)||cookie(req);
+    if(!token||token.length>10000||jwtExpires(token)<=now())return json({error:'AUTH_REQUIRED'},401);
+    const raw=await req.text();
+    if(raw.length>2000)return json({error:'INVALID_ACTION'},400);
+    const {action,data}=JSON.parse(raw)||{};
+    if(!['create','join','start','state','power','answer','ranking'].includes(action)||
+       !data||typeof data!=='object'||Array.isArray(data))return json({error:'INVALID_ACTION'},400);
+    try{return json(await backend(env,'/rest/v1/rpc/cachaste_friend_room',token,{method:'POST',body:{action,data}}));}
+    catch(e){
+     if(e.message==='AUTH_REQUIRED'||[401,403].includes(e.status))return json({error:'AUTH_REQUIRED'},401);
+     if(e.status===404)return json({error:'ROOM_UNAVAILABLE'},503);
+     throw e;
+    }
    }
    if(path==='/api/basic/reserve'&&req.method==='POST'){
     if(!sameOrigin(req))return json({error:'ORIGIN_DENIED'},403);
@@ -330,7 +346,7 @@ export function createGateway({fetcher=fetch,now=()=>Date.now(),revision='local'
    }
    // A fragment callback is invisible to the server. The root must have the
    // same privacy headers as /recuperar for old Android/default-template links.
-   const authPage=['/','/index.html','/cuenta.html','/cuenta','/recuperar.html','/recuperar','/recuperar/'].includes(path);
+   const authPage=['/','/index.html','/cuenta.html','/cuenta','/recuperar.html','/recuperar','/recuperar/','/sala','/sala.html'].includes(path);
    const headers=new Headers(response.headers);headers.set('content-security-policy',policy(path,pagePolicies));headers.set('x-content-type-options','nosniff');headers.set('referrer-policy',authPage?'no-referrer':'strict-origin-when-cross-origin');if(authPage||accountRuntime.test(path))headers.set('cache-control','private, no-store');headers.set('x-frame-options','DENY');headers.set('permissions-policy','camera=(), microphone=(), geolocation=()');
    // An old account bundle may remain fresh in the browser for four hours.
    // Give each deployment a distinct URL, including behind an older service worker.

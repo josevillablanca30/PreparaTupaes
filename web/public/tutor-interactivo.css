@@ -1,0 +1,13 @@
+.interactive-tutor{background:#241b36;color:#fff5ff;border:1px solid #665282;border-radius:1rem;padding:1rem;margin:1rem 0;line-height:1.55}
+.interactive-tutor h2,.interactive-tutor h3{color:#fff5ff;margin-top:0}
+.interactive-tutor button{background:#e8b5ff;color:#27133c;min-height:44px;border:1px solid transparent;border-radius:.55rem;padding:.5rem .65rem;font:inherit;font-weight:700;cursor:pointer}
+.interactive-tutor button:focus-visible,.interactive-tutor input:focus-visible{outline:3px solid #ffd76b;outline-offset:3px}
+.interactive-tutor [aria-pressed=true]{background:#ffd76b;color:#27133c}
+.interactive-tutor output{display:block;min-height:2.2rem;color:#fae0ff}
+.lab-plot{max-width:21rem;width:100%;display:block;background:#191326;border-radius:.6rem}
+.lab-actions{display:flex;flex-wrap:wrap;gap:.4rem;margin:.7rem 0}
+.lab-control{display:grid;grid-template-columns:7rem 1fr 2rem;gap:.4rem;align-items:center;margin:.6rem 0}
+.lab-control input{width:100%;min-width:0;accent-color:#e8b5ff}
+.lab-quote{margin:.4rem 0;padding:.65rem 1rem;border-left:3px solid #e8b5ff;background:#191326;line-height:1.5}
+.lab-choices{display:grid;gap:.4rem;margin:.6rem 0}
+.lab-choices button{text-align:left}

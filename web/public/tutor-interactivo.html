@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutor interactivo · ¿Cachaste?</title>
+<link rel="stylesheet" href="/sala.css">
+<link rel="stylesheet" href="/tutor-interactivo.css">
+<script src="/tutor-interactivo.js" defer></script>
+</head>
+<body>
+<header class="room-nav"><a href="/app/inicio.html"><img src="/assets/cachaste-icon.svg" alt="" width="32" height="32"> Volver a estudiar</a><a href="/sala.html">Duelo de amigos</a></header>
+<main class="room">
+<div class="room-title"><p>Aprende haciendo</p><h1>Tutor interactivo</h1></div>
+<div class="room-actions" aria-label="Elige una práctica">
+ <button type="button" data-open-lab="experimento">Ciencias</button>
+ <button type="button" data-open-lab="pendiente">Matemática</button>
+ <button type="button" data-open-lab="evidencia">Lectora</button>
+</div>
+<div id="lab-main"></div>
+</main>
+</body>
+</html>

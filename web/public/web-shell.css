@@ -111,3 +111,7 @@ body.web-learning .web-appbar{background:#160d24;border-color:#68418a;color:#f7e
   border-color: transparent !important;
   box-shadow: none !important;
 }
+
+.web-mode-links{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem auto;width:min(calc(100% - 24px),1120px)}
+.web-mode-links a{display:inline-flex;align-items:center;min-height:44px;padding:.45rem .8rem;border:1px solid #d9c7ec;border-radius:.7rem;background:#f7edff;color:#572d82;font-weight:750;text-decoration:none}
+.web-mode-links a:focus-visible{outline:3px solid #8556bf;outline-offset:2px}

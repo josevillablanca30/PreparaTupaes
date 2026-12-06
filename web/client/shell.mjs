@@ -22,6 +22,14 @@ if(typeof window!=='undefined'&&location.pathname.startsWith('/app/')&&!window.C
  document.body.classList.add('web-learning');const bar=document.createElement('div');bar.className='web-appbar';bar.innerHTML='<a href="/cuenta.html" aria-label="Mi cuenta de Cachaste"><img src="/assets/cachaste-icon.svg" alt="" width="28" height="28"><span>Mi cuenta</span></a><a class="web-duels-link" href="/app/competencia.html" aria-label="Abrir duelos y rankings">Duelos y rankings</a><button data-sync-open aria-label="Estado de sincronización"><span data-sync-label>Guardando…</span></button><button data-install>Instalar</button>';document.body.prepend(bar);
  const labels={saved:'Guardado en tu cuenta',pending:'Guardado aquí · por sincronizar',conflict:'Hay dos sesiones guardadas',expired:window.CachasteWebBootstrap?.tier==='basica'?'Progreso guardado en tu cuenta':'Renueva tu acceso',reload:'Progreso combinado · vuelve a abrir'};
  const duelLink=bar.querySelector('.web-duels-link');
+ if(location.pathname==='/app/competencia.html'||location.pathname==='/app/inicio.html'){
+  const entry=document.createElement('div');
+  entry.className='web-mode-links';
+  entry.innerHTML=location.pathname==='/app/competencia.html'
+   ?'<a href="/sala.html">Duelo de amigos</a>'
+   :'<a href="/tutor-interactivo.html">Tutor interactivo</a><a href="/sala.html">Duelo de amigos</a>';
+  bar.after(entry);
+ }
  if(location.pathname==='/app/competencia.html')duelLink.setAttribute('aria-current','page');
  const update=()=>{
   const state=window.CachasteWebSyncStatus||'pending';
