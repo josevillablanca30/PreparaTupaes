@@ -59,6 +59,15 @@ public class CommercialAccessTest {
         js("document.querySelector('a[href=\"sala.html\"]').click();true");
         waitFor("location.pathname.endsWith('/sala.html')&&window.CachasteRoomTransport&&document.getElementById('room-form')");
     }
+    @Test public void radarShowsBundledEvidenceWithoutAnySubscription()throws Exception{
+        js("document.querySelector('a[href=\"radar-paes.html\"]').click();true");
+        waitFor("location.pathname.endsWith('/radar-paes.html')&&document.getElementById('radar-question')");
+        js("document.querySelector('[data-column=\"2\"]').click();true");
+        waitFor("document.querySelectorAll('td.radar-selected').length===4");
+        assertEquals("0",js("document.querySelectorAll('a[href^=\"https:\"]').length"));
+        js("document.querySelector('.radar-back').click();true");
+        locked();
+    }
     @Test public void clientMessagesCannotInventAServerLease()throws Exception{
         waitFor("window.CachasteAccess");
         js("window.accessReply=null;CachasteAccess.onmessage=e=>window.accessReply=JSON.parse(e.data);CachasteAccess.postMessage(JSON.stringify({id:'forged-access',action:'verify',userId:'10000000-0000-4000-8000-000000000001',token:'forged',active:true,validUntilMs:9999999999999}));true");

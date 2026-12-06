@@ -1,6 +1,8 @@
 import {copyFile, readFile, writeFile} from 'node:fs/promises';
+import {writeRadarData} from './radar-paes.mjs';
 
 const homeLinks=`<nav class="lab-native-links" aria-label="Jugar y practicar">
+ <a class="lab-native-radar" href="radar-paes.html">Radar PAES ↗</a>
  <a href="tutor-interactivo.html">Tutor interactivo</a>
  <a href="competencia.html#duelos">Duelo 1v1</a>
  <a href="sala.html">Sala de amigos</a>
@@ -16,13 +18,16 @@ function localLinks(html){
 }
 
 export async function installInteractiveAndroid(){
- for(const file of ['tutor-interactivo.css','tutor-interactivo.js','sala.css','sala-app.js','sala-native.js']){
+ for(const file of ['tutor-interactivo.css','tutor-interactivo.js','sala.css','sala-app.js','sala-native.js','radar-paes.css','radar-paes.js']){
   await copyFile('web/public/'+file,'dist/'+file);
  }
+ await writeRadarData('dist');
  await copyFile('dist/daily-visuals.js','dist/sala-visuals.js');
- for(const page of ['tutor-interactivo.html','sala.html']){
+ for(const page of ['tutor-interactivo.html','sala.html','radar-paes.html']){
   let html=localLinks(await readFile('web/public/'+page,'utf8'));
   if(page==='sala.html')html=html.replace('<script src="sala-app.js"', '<script src="competition-config.js"></script><script src="competition-client.js"></script><script src="sala-native.js"></script><script src="sala-app.js"');
+  if(page==='radar-paes.html')html=html.replaceAll('href="./"','href="inicio.html"')
+   .replace('href="./cuenta.html?crear=1">Crear cuenta gratis','href="inicio.html">Ir a mis asignaturas');
   await writeFile('dist/'+page,html);
  }
  for(const page of ['inicio.html','competencia.html']){
