@@ -1,3 +1,4 @@
+import {writeRadarData} from '../../scripts/radar-paes.mjs';
 import {dailyCatalog} from '../../scripts/daily-catalog.mjs';
 import {addClassicFormatToPage,formatOrigin} from '../../scripts/paes-format-catalog.mjs';
 import {adaptOriginalLearning,adaptConsumptionCompetition} from '../../learning/presentation.mjs';
@@ -32,7 +33,7 @@ const currentClient=androidSource('competition-client.mjs').toString();
 // Both platforms read the same reviewed CSS from ANDROID_UI_REFERENCE.
 // Do not overwrite its foreground/background pairs with the older web-root styles.
 await build({stdin:{contents:currentClient,resolveDir:root,sourcefile:'android-reference-client.mjs'},outfile:path.join(reference,'competition-client.js'),bundle:true,minify:true,target:['safari15','chrome100'],format:'iife',legalComments:'eof'});
-await cp(path.join(root,'web/public'),out,{recursive:true});await cp(path.join(root,'daily-visuals.js'),path.join(out,'sala-visuals.js'));await cp(path.join(root,'assets'),path.join(out,'assets'),{recursive:true});
+await cp(path.join(root,'web/public'),out,{recursive:true});await writeRadarData(out);await cp(path.join(root,'daily-visuals.js'),path.join(out,'sala-visuals.js'));await cp(path.join(root,'assets'),path.join(out,'assets'),{recursive:true});
 if(commercial){
  const request=JSON.parse(await readFile(path.join(root,'web/deploy-final-public.request'),'utf8'));
  if(request.scope!=='public-web-commercial'||request.realPayments!==true||request.indexing!==true||

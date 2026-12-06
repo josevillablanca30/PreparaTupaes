@@ -34,3 +34,9 @@
 .deck-selector button.text-button,.deck-subjects button.text-button{box-shadow:none}
 .deck-selector button.text-button[aria-selected=true]{background:#3e285b;color:#fff6ff}
 .deck-subjects button.text-button[aria-pressed=true]{background:#2d3c38;color:#dcff9d}
+.deck-wash{background:radial-gradient(ellipse at 75% 12%,#53397f9e,transparent 55%),radial-gradient(ellipse at 25% 88%,#126a6e40,transparent 57%),#0e1022}
+.deck-wash::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#bea6ff1a 1px,transparent 1px),linear-gradient(90deg,#bea6ff1a 1px,transparent 1px);background-size:32px 32px;mask-image:linear-gradient(120deg,transparent 10%,#000 55%,transparent)}
+.deck-console{box-shadow:0 28px 70px #0607158c,0 0 60px #9e7ad62b}
+.deck-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,#ebe7ff08 4px 5px);mix-blend-mode:screen}
+.deck-focus{top:auto;bottom:1.1rem;transform:translateX(-50%);min-width:10rem;border-radius:.5rem;background:#111426e8}
+.deck-actions a[href="/radar-paes.html"]{border-bottom:1px solid #b29cdb;color:#f0e5ff}
