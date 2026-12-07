@@ -80,19 +80,27 @@ test('El tutor permite experimentar y luego aplicar la habilidad en otro caso',a
  await expect(page.locator('[data-lab-result]')).toContainText('sostienen la inferencia');
 });
 
-test('La portada ofrece una simulación que responde sin iniciar sesión',async({page},testInfo)=>{
+test('La portada PAES cambia de escena y permite explorar sin iniciar una partida',async({page},testInfo)=>{
+ const roomCalls=[];
+ page.on('request',r=>{if(r.url().includes('/api/friend-room'))roomCalls.push(r.url());});
  await page.goto('/');
- const demo=page.locator('[data-lab-preview]');
- await expect(demo.getByRole('img',{name:'Recta de pendiente 1'})).toBeVisible();
- await demo.locator('[data-slope]').fill('3');
- await expect(demo.locator('[data-equation]')).toHaveText('y = 3x');
- await expect(demo.getByRole('img',{name:'Recta de pendiente 3'})).toBeVisible();
- await page.getByRole('link',{name:'Abrir laboratorio'}).click();
- await expect(page.getByRole('heading',{name:'Laboratorio interactivo'})).toBeVisible();
- await page.locator('[data-water]').fill('70');
- await expect(page.locator('[data-pod-reading]')).toHaveText('70 mL · 4 h');
- await page.getByRole('button',{name:'Comparar montajes'}).click();
- await expect(page.getByLabel('Explora, completado')).toBeVisible();
+ await expect(page.getByRole('heading',{name:/La PAES, en movimiento/})).toBeVisible();
+ const canvas=page.locator('[data-deck-visual]');
+ await expect(canvas).toBeVisible();
+ await expect.poll(()=>canvas.evaluate(c=>c.width)).toBeGreaterThan(100);
+ await page.getByRole('button',{name:'Lectora',exact:true}).click();
+ await expect(page.locator('[data-deck-focus]')).toHaveText('Competencia Lectora');
+ await expect(page.getByRole('button',{name:'Lectora',exact:true})).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('tab',{name:'Ensayos',exact:true}).click();
+ await expect(page.locator('[data-deck-scene]')).toHaveAttribute('data-deck-scene','ensayo');
+ await page.keyboard.press('ArrowRight');
+ await expect(page.getByRole('tab',{name:'Duelos',exact:true})).toHaveAttribute('aria-selected','true');
+ await expect(page.getByRole('link',{name:/Duelo 1v1/})).toBeVisible();
+ await expect(page.getByRole('link',{name:/Sala de amigos/})).toBeVisible();
+ expect(roomCalls).toEqual([]);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
- await page.screenshot({path:testInfo.outputPath('laboratorio-ciencias.png'),fullPage:true});
+ await page.getByRole('tab',{name:'Tutor',exact:true}).click();
+ await page.screenshot({path:testInfo.outputPath('portada-paes.png'),animations:'disabled'});
+ await page.getByRole('link',{name:/Explorar tutor/}).click();
+ await expect(page.getByRole('heading',{name:'Marca la pista del texto'})).toBeVisible();
 });

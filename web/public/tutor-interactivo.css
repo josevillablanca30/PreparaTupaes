@@ -63,3 +63,7 @@
 @media(max-width:460px){.lab-brand span{display:none}}
 @media(max-width:365px){.lab-selector{gap:.35rem}.lab-selector button{padding:.55rem .36rem}.lab-selector button span{font-size:.68rem}.lab-hero h1{font-size:2.05rem}}
 @media(prefers-reduced-motion:reduce){.lab-pod [data-water-level],.lab-pod [data-lamp]{transition:none}}
+.lab-display{position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 88%,var(--glow),transparent 73%),#101426;box-shadow:inset 0 1px #dce1ff28}
+.lab-display::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(#a6b6ec16 1px,transparent 1px),linear-gradient(90deg,#a6b6ec16 1px,transparent 1px);background-size:18px 18px;mask-image:linear-gradient(#000,transparent)}
+.lab-instruments:focus-within .lab-display{border-color:var(--signal);box-shadow:0 0 22px var(--glow)}
+.lab-control input{cursor:ew-resize}
