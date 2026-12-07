@@ -3,11 +3,11 @@ if(consolePanel)initializeDeck(consolePanel);
 
 function initializeDeck(root){
  const subjects={
-  ciencias:['Ciencias','Control de variables','#aaffad'],
-  m1:['Matemática M1','Proporciones y gráficos','#74f4ff'],
-  m2:['Matemática M2','Modelos y funciones','#c5a1ff'],
-  lectora:['Competencia Lectora','Pistas e inferencias','#ffcb94'],
-  historia:['Historia','Contraste de fuentes','#f2a3e3']
+  ciencias:['Ciencias','Control de variables','#ffd15b'],
+  m1:['Matemática M1','Proporciones y gráficos','#dec2ff'],
+  m2:['Matemática M2','Modelos y funciones','#d4a1ff'],
+  lectora:['Competencia Lectora','Pistas e inferencias','#ffe6a4'],
+  historia:['Historia','Contraste de fuentes','#e8a1ff']
  };
  const scenes={
   tutor:['MAPA DE CONCEPTOS','',''],
@@ -94,11 +94,11 @@ function initializeDeck(root){
    }
   }
   if(mode==='ensayo'){
-   const color='#7ff8e9';
+   const color='#f0c7ff';
    for(let i=0;i<9;i++){
     const x=(i-4)*39,bar=44+((i*47+28)%87);
     const fade=ctx.createLinearGradient(0,118,0,118-bar);
-    fade.addColorStop(0,'#27747e22');fade.addColorStop(1,i%2?'#7ff8e9a7':'#ac8cefc0');
+    fade.addColorStop(0,'#7037cc26');fade.addColorStop(1,i%2?'#f0c7ffa7':'#ac8cefc0');
     ctx.fillStyle=fade;ctx.fillRect(x-9,118-bar,18,bar);line(x-9,118-bar,x+9,118-bar,color,.7);
    }
    const pts=[[-166,38],[-111,13],[-57,29],[15,-31],[81,-48],[137,-83]];
@@ -109,7 +109,7 @@ function initializeDeck(root){
    });
   }
   if(mode==='duelo'){
-   const colors=['#c2ff9d','#ff9eb8'];
+   const colors=['#ffd15b','#dbabff'];
    for(let k=0;k<2;k++){
     ctx.save();ctx.translate(k?102:-102,0);
     const color=colors[k];

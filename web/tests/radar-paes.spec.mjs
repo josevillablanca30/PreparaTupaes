@@ -25,6 +25,10 @@ test('the vertical view shows the complete stimulus and question without choices
   await page.goto('/radar-paes.html?materia='+subject+'&vista=video');
   await expect(page.locator('figcaption')).toBeVisible();
   await expect(page.locator('#radar-question')).toBeVisible();
+  if(subject==='m2'){
+   await expect(page.locator('.radar-axis-title')).toHaveText('Altura (cm)');
+   await expect(page.locator('#radar-question')).toContainText('punto más bajo');
+  }
   await expect(page.getByText('Cuéntanos cómo lo resolverías.')).toBeVisible();
   await expect(page.getByRole('button')).toHaveCount(0);
   await expect(page.getByRole('radio')).toHaveCount(0);
