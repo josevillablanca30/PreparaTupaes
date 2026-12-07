@@ -67,4 +67,4 @@
 .lab-display::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(#a6b6ec16 1px,transparent 1px),linear-gradient(90deg,#a6b6ec16 1px,transparent 1px);background-size:18px 18px;mask-image:linear-gradient(#000,transparent)}
 .lab-instruments:focus-within .lab-display{border-color:var(--signal);box-shadow:0 0 22px var(--glow)}
 .lab-control input{cursor:ew-resize}
-.lab-native-links .lab-native-radar{color:#d8fff2;background:linear-gradient(114deg,#176156,#342856);box-shadow:inset 0 0 0 1px #86d0b0}
+.lab-native-links .lab-native-radar{color:#ffd15b;background:linear-gradient(114deg,#532478,#2c153c);box-shadow:inset 0 0 0 1px #b57bcc}

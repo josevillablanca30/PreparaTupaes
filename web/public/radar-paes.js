@@ -18,6 +18,7 @@ function installGraph(visual) {
  const canvas=article.querySelector('canvas'), context=canvas.getContext('2d');
  const slider=article.querySelector('[type=range]');
  const output=article.querySelector('output');
+ const signal=getComputedStyle(canvas).getPropertyValue('--signal').trim();
  function draw() {
   const width=canvas.clientWidth,height=canvas.clientHeight;
   if(!width||!height||!context)return;
@@ -25,7 +26,7 @@ function installGraph(visual) {
   canvas.width=Math.round(width*resolution);
   canvas.height=Math.round(height*resolution);
   context.setTransform(resolution,0,0,resolution,0,0);
-  const left=38,right=width-18,top=16,bottom=height-27;
+  const left=38,right=width-18,top=10,bottom=height-38;
   const step=15,min=10,max=70;
   const x=i=>left+(right-left)*i/(visual.labels.length-1);
   const y=value=>bottom-(bottom-top)*(value-min)/(max-min);
@@ -33,26 +34,27 @@ function installGraph(visual) {
   context.textAlign='right';
   context.textBaseline='middle';
   for(let value=min;value<=max;value+=step){
-   context.strokeStyle='#34425c';
+   context.strokeStyle='#604476';
    context.beginPath();context.moveTo(left,y(value));context.lineTo(right,y(value));context.stroke();
-   context.fillStyle='#d2dbed';
+   context.fillStyle='#f2dff9';
    context.fillText(value,left-8,y(value));
   }
   context.textAlign='center';
   for(let i=0;i<visual.labels.length;i++){
-   context.strokeStyle='#34425c';
+   context.strokeStyle='#604476';
    context.beginPath();context.moveTo(x(i),top);context.lineTo(x(i),bottom);context.stroke();
-   context.fillStyle='#d2dbed';
-   context.fillText(visual.labels[i],x(i),height-10);
+   context.fillStyle='#f2dff9';
+   context.fillText(visual.labels[i],x(i),bottom+13);
   }
+  context.fillText(visual.xTitle,(left+right)/2,height-7);
   context.lineWidth=2.5;
-  context.strokeStyle='#77f5e4';
+  context.strokeStyle=signal;
   context.beginPath();
   visual.values.forEach((value,i)=>i===0?context.moveTo(x(i),y(value)):context.lineTo(x(i),y(value)));
   context.stroke();
   visual.values.forEach((value,i)=>{
    const marked=slider && i===Number(slider.value);
-   context.fillStyle=marked?'#f6faff':'#77f5e4';
+   context.fillStyle=marked?'#fff5ff':signal;
    context.beginPath();context.arc(x(i),y(value),marked?6:3.6,0,Math.PI*2);context.fill();
   });
  }
@@ -79,7 +81,7 @@ function show(card) {
  article.innerHTML=
   '<div class="radar-card-top"><span>'+escape(card.subject)+'</span><span>Estímulo PAES</span></div>'+
   '<figure><figcaption>'+escape(visual.caption)+'</figcaption>'+
-  (isGraph?'<canvas role="img" aria-label="Gráfico de altura contra tiempo. Los datos están disponibles en la tabla."></canvas>'+
+  (isGraph?'<span class="radar-axis-title" aria-hidden="true">'+escape(visual.yTitle)+'</span><canvas role="img" aria-label="Gráfico de altura contra tiempo. Los datos están disponibles en la tabla."></canvas>'+
    (capture?'':'<div class="radar-graph-tools"><label>Explorar el tiempo <input type="range" min="0" max="'+(visual.labels.length-1)+'" value="0" aria-valuetext="'+escape(visual.labels[0])+' s · '+escape(visual.values[0])+' cm"></label><output>'+escape(visual.labels[0])+' s · '+escape(visual.values[0])+' cm</output></div>'+
     '<details><summary>Ver datos del gráfico</summary>'+table(['Tiempo (s)','Altura (cm)'],visual.labels.map((label,i)=>[label,visual.values[i]]))+'</details>'):
    '<div class="radar-table">'+table(visual.headers,visual.rows)+'</div>'+
