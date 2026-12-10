@@ -40,8 +40,19 @@ jobs:
         run: |
           set -euo pipefail
           site=https://cachaste-2-revision.cachaste-sitecacho.pages.dev
-          curl --retry 8 --retry-all-errors --retry-delay 4 --silent --fail --show-error "$site/api/config" | jq -e --arg revision "$GITHUB_SHA" '.revision==$revision and .reviewPublic==true and .signupEnabled==false'
-          curl --silent --fail --show-error "$site/radar-paes-data.js" | grep -Fq 'estanque de pruebas'
-          curl --silent --fail --show-error "$site/tutor-interactivo.js" | grep -Fq 'Sigue un ciclo'
+          ready=false
+          for attempt in $(seq 1 12); do
+            if curl --max-time 7 --silent --fail --show-error "$site/api/config" -o /tmp/cachaste-review-config.json &&
+               jq -e --arg revision "$GITHUB_SHA" '.revision==$revision and .reviewPublic==true and .signupEnabled==false' /tmp/cachaste-review-config.json; then
+              ready=true
+              break
+            fi
+            sleep 5
+          done
+          test "$ready" = true
+          curl --silent --fail --show-error "$site/radar-paes-data.js" -o /tmp/cachaste-review-radar.js
+          grep -Fq 'estanque de pruebas' /tmp/cachaste-review-radar.js
+          curl --silent --fail --show-error "$site/tutor-interactivo.js" -o /tmp/cachaste-review-tutor.js
+          grep -Fq 'Sigue un ciclo' /tmp/cachaste-review-tutor.js
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$site/api/session")" = 403
           printf '%s\n' "$site" >> "$GITHUB_STEP_SUMMARY"
