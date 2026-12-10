@@ -41,7 +41,7 @@
 .deck-focus{top:auto;bottom:1.1rem;transform:translateX(-50%);min-width:10rem;border-radius:.5rem;background:#111426e8}
 .deck-actions a[href="/radar-paes.html"]{border-bottom:1px solid #b29cdb;color:#f0e5ff}
 .deck-hero-title{display:grid;grid-template-columns:minmax(0,1fr) clamp(5.2rem,19vw,9.4rem);align-items:end;gap:.18rem}
-.deck-guide{display:block;aspect-ratio:1;background:url('/assets/gatito-sabio-poses-v2.webp') 0 0/300% 200% no-repeat;filter:drop-shadow(0 0 20px #ad5aff8a)}
+.deck-guide{display:block;width:100%;height:auto;align-self:end;filter:drop-shadow(0 0 18px #ae47ff9e)}
 .deck-hero-title h1{font-size:clamp(2.6rem,6.25vw,6.3rem)}
 .deck-lesson{color:#f0d4ff!important;text-decoration:underline!important;text-underline-offset:.27em}
 .deck-radar{margin-top:.15rem}.deck-radar a{display:inline-flex;align-items:center;min-height:44px;color:#e9dbfa;font-size:.89rem;gap:.4rem}

@@ -84,13 +84,24 @@ function assertSameQuestion(prompts){expect(new Set(prompts).size).toBe(1);}
 
 test('El tutor permite experimentar y luego aplicar la habilidad en otro caso',async({page})=>{
  await page.goto('/tutor-interactivo.html');
+ await expect(page.getByRole('img',{name:'Gatito Sabio'})).toBeInViewport();
+ await expect.poll(()=>page.getByRole('img',{name:'Gatito Sabio'}).evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
  await page.locator('[data-water]').fill('60');
  await page.locator('[data-light]').fill('6');
  await page.getByRole('button',{name:'Comparar montajes'}).click();
  await expect(page.locator('[data-lab-result]')).toContainText('Cambiaste agua y luz');
+ await expect(page.locator('[data-day-label]')).toHaveText('Día 7 de 7');
+ const heights=await page.locator('[data-growth-value]').allTextContents();
+ expect(heights[0]).not.toBe(heights[1]);
+ await page.getByRole('slider',{name:'Día de medición'}).fill('0');
+ await expect(page.locator('[data-growth-value]')).toHaveText(['2,0','2,0']);
+ await page.getByText('Ver las tres alturas por cámara').click();
+ await expect(page.getByRole('table',{name:'Altura de cada planta (cm)'}).getByRole('row')).toHaveCount(4);
  await page.locator('[data-light]').fill('4');
+ await expect(page.locator('[data-simulation]')).toBeHidden();
  await page.getByRole('button',{name:'Comparar montajes'}).click();
  await expect(page.locator('[data-lab-result]')).toContainText('Aislaste el agua');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
  await page.getByText('Comprueba lo aprendido con otro caso').click();
  await page.getByRole('button',{name:'La cantidad de agua'}).click();
  await expect(page.locator('[data-transfer-result]')).toContainText('Solo cambia el agua');

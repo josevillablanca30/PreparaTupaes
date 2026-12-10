@@ -28,13 +28,22 @@
  const plant=(name,editable)=>`<div class="lab-pod">
   <small>${name}</small>
   <svg class="lab-plant" viewBox="0 0 90 96" aria-hidden="true">
-   <circle cx="64" cy="19" r="11" fill="#ffd771" opacity=".5" ${editable?'data-lamp':''}/>
-   <path d="M45 63V39m0 9c-18 1-21-10-22-17 13-2 20 3 22 14m0 8c12 0 23-8 24-18-14 0-21 6-24 13" fill="currentColor" stroke="#c2ff91" stroke-width="2"/>
+   <path d="M20 14h50M24 18l-13 41m55-41 13 41M45 18v31" stroke="#f9bdff" opacity=".5" ${editable?'data-lamp':''}/>
+   <g class="lab-growth" data-growth>
+    <path d="M45 63V39m0 9c-18 1-21-10-22-17 13-2 20 3 22 14m0 8c12 0 23-8 24-18-14 0-21 6-24 13" fill="currentColor" stroke="#cbffad" stroke-width="2"/>
+   </g>
    <path d="M28 60h34l-6 23H34z" fill="#735885"/>
    <rect x="18" y="85" width="54" height="5" rx="2" fill="#62e8ff" opacity=".66" ${editable?'data-water-level':''}/>
   </svg>
   <b ${editable?'data-pod-reading':''}>40 mL · 4 h</b>
+  <p class="lab-growth-reading"><strong data-growth-value>2,0</strong> cm promedio</p>
  </div>`;
+ const centimeters=n=>n.toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1});
+ // Illustrative model. The two chambers start with the same three seedlings.
+ function simulatedPlants(day,water,light){
+  const dailyGrowth=.55+water/160+light/16;
+  return [-.2,0,.2].map(start=>2+start+day*dailyGrowth);
+ }
  const lineGraph=`<svg class="lab-plot" viewBox="0 0 260 160" role="img" aria-label="Recta de pendiente 1">
   <path d="M34 20v120m24-120v120m24-120v120m24-120v120m24-120v120m24-120v120m24-120v120m24-120v120m24-120v120M34 32h192M34 56h192M34 80h192M34 104h192M34 128h192" stroke="#463d65" fill="none"/>
   <path d="M26 80h208m-104 66V14" stroke="#b9add4" fill="none"/>
@@ -54,11 +63,20 @@
   ciclo:{title:'Sigue un ciclo',lead:'En el laboratorio, un flotador repite el mismo movimiento cada 12 segundos. Recorre el gráfico y compara la posición a ambos lados de la línea vertical.',
    display:'<span class="lab-display-caption">Altura en función del tiempo</span>'+cycleGraph+'<div class="lab-metric" data-phase>0 s · 40 cm</div>',
    controls:'<label class="lab-control">Tiempo (s)<input data-cycle type="range" min="0" max="24" step="3" value="0"><span data-cycle-value>0</span></label>'},
-  experimento:{title:'Diseña una comparación',lead:'Quieres estudiar el efecto del agua. Ajusta la segunda maceta y comprueba qué puede concluirse.',
-   display:`<span class="lab-display-caption">Montajes</span><div class="lab-board">${plant('Referencia',false)}${plant('Tu montaje',true)}</div><div class="lab-metric" data-design>Condiciones iguales</div>`,
+  experimento:{title:'¿El agua hizo la diferencia?',lead:'Tienes dos cámaras con las mismas semillas. Cambia las condiciones de una y averigua qué explica el crecimiento.',
+   display:`<div class="lab-chamber-head"><span>Invernadero simulado</span><strong data-day-label>Día 0 de 7</strong></div>
+   <div class="lab-board">${plant('Referencia',false)}${plant('Tu cámara',true)}</div>
+   <div class="lab-metric" data-design>Condiciones iguales</div>
+   <div class="lab-day" data-simulation hidden>
+    <label class="lab-control">Día de medición <input data-day type="range" min="0" max="7" value="7"><span data-day-value>7</span></label>
+    <details><summary>Ver las tres alturas por cámara</summary>
+     <table><caption>Altura de cada planta (cm)</caption><thead><tr><th scope="col">Planta</th><th scope="col">Referencia</th><th scope="col">Tu cámara</th></tr></thead><tbody>
+     ${[1,2,3].map(n=>`<tr><th scope="row">${n}</th><td data-measure-ref></td><td data-measure-test></td></tr>`).join('')}
+     </tbody></table></details>
+   </div>`,
    controls:`<label class="lab-control">Agua (mL)<input data-water type="range" min="20" max="80" step="10" value="40"><span data-water-value>40</span></label>
    <label class="lab-control">Luz (horas)<input data-light type="range" min="2" max="8" value="4"><span data-light-value>4</span></label>
-   <button type="button" data-compare>Comparar montajes</button>`},
+   <button type="button" data-compare>Comparar montajes<span>Simular 7 días de crecimiento</span></button>`},
   pendiente:{title:'Mueve la recta',lead:'Mueve el control y sigue el punto morado. La línea punteada mide el cambio al avanzar una unidad.',
    display:`<span class="lab-display-caption">Plano cartesiano</span>${lineGraph}<div class="lab-metric" data-equation>y = x</div>`,
    controls:`<label class="lab-control">Pendiente<input data-slope type="range" min="-3" max="3" value="1"><span data-slope-value>1</span></label>`},
@@ -99,6 +117,17 @@
    checkpoint.setAttribute('aria-label',checkpoint.textContent+(done?', completado':', pendiente'));
   }
  }
+ function showGrowth(lab,day){
+  const values=[simulatedPlants(day,40,4),simulatedPlants(day,value(lab,'water'),value(lab,'light'))];
+  report(lab,'day-label',`Día ${day} de 7`);
+  report(lab,'day-value',day);
+  for(const [i,pod] of [...lab.querySelectorAll('.lab-pod')].entries()){
+   const heights=values[i],mean=heights.reduce((sum,cm)=>sum+cm,0)/heights.length;
+   report(pod,'growth-value',centimeters(mean));
+   pod.querySelector('[data-growth]').setAttribute('transform',`translate(0 61) scale(1 ${.68+mean/12}) translate(0 -61)`);
+   lab.querySelectorAll(i===0?'[data-measure-ref]':'[data-measure-test]').forEach((cell,j)=>{cell.textContent=centimeters(heights[j]);});
+  }
+ }
  document.addEventListener('input',event=>{
   const control=event.target,lab=control.closest('[data-lab]');
   if(!lab)return;
@@ -111,8 +140,12 @@
    report(lab,'design',differences===0?'Condiciones iguales':differences===1?'Una condición distinta':'Dos condiciones distintas');
    lab.querySelector('[data-water-level]').setAttribute('height',water/10);
    lab.querySelector('[data-lamp]').setAttribute('opacity',light/8);
+   showGrowth(lab,0);
+   lab.querySelector('[data-simulation]').hidden=true;
+   checkpoint(lab,'experiment',false);
    report(lab,'lab-result','');
   }
+  if(control.matches('[data-day]'))showGrowth(lab,Number(control.value));
   if(control.matches('[data-cycle]')){
    const t=Number(control.value),height=cycleHeights[t/3],d=lab.querySelector('[data-cycle-dot]');
    d.setAttribute('cx',28+230*t/24);
@@ -145,6 +178,9 @@
   const lab=button.closest('[data-lab]');
   if(!lab)return;
   if(button.hasAttribute('data-compare')){
+   lab.querySelector('[data-day]').value='7';
+   showGrowth(lab,7);
+   lab.querySelector('[data-simulation]').hidden=false;
    const water=value(lab,'water')!==40,light=value(lab,'light')!==4;
    const message=water&&!light?'Aislaste el agua. Cambia la cantidad y mantienes la luz.' :
     water&&light?'Cambiaste agua y luz. Si ves una diferencia, no podrás distinguir qué factor influyó.' :
@@ -193,7 +229,7 @@ class CachasteWaveLab extends HTMLElement{
    <header class="wave-head"><div><p class="wave-tag">Matemática M2 · Funciones periódicas</p>
     <h2>Misión: sigue la ola</h2>
     <p>En un estanque de pruebas, quieres programar un sensor para que registre la boya justo en su punto más alto.</p></div>
-    <span class="wave-cat" aria-hidden="true"></span></header>
+    <img class="wave-cat" src="assets/landing-cat-rank-cutout.png" alt="" width="408" height="278"></header>
    <div class="wave-instrument">
     <canvas aria-hidden="true" width="800" height="440"></canvas>
     <div class="wave-readout"><span>Tiempo <strong data-wave-time></strong></span><span>Altura <strong data-wave-height></strong></span></div>
