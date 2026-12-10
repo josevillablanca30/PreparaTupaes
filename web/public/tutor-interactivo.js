@@ -69,13 +69,14 @@
  function renderLab(id,{preview=false}={}){
   const lab=labs[id],task=transfer[id];
   if(!lab)return '';
-  return `<section class="interactive-tutor" data-lab="${id}"><h2>${lab.title}</h2><p>${lab.lead}</p>
+  const material=`<section class="interactive-tutor" data-lab="${id}"><h2>${lab.title}</h2><p>${lab.lead}</p>
    ${preview?'':`<ol class="lab-progress" aria-label="Avance de esta actividad"><li data-step="experiment">Explora</li><li data-step="transfer">Aplica</li></ol>`}
    <div class="lab-instruments"><div class="lab-display">${lab.display}</div><div>${lab.controls}
     <output data-lab-result aria-live="polite">${id==='pendiente'?'Por cada unidad a la derecha, y sube 1.':''}</output></div></div>
    ${preview?'':`<details class="lab-transfer"><summary>Comprueba lo aprendido con otro caso</summary><p>${task.ask}</p>
    <div class="lab-choices">${task.options.map((option,i)=>`<button type="button" data-transfer="${i}" aria-pressed="false">${option}</button>`).join('')}</div>
    <output data-transfer-result aria-live="polite"></output></details>`}</section>`;
+  return id==='ciclo'&&!preview?'<cachaste-wave-lab></cachaste-wave-lab><details class="wave-more"><summary>Ver la explicación guiada</summary>'+material+'</details>':material;
  }
  function labFor(q){
   const name=String(q?.concept||'').toLowerCase(),skill=String(q?.formatSkill||'');
@@ -177,3 +178,165 @@
   document.querySelector('[data-open-lab="'+preferred+'"]').click();
  }
 })();
+
+class CachasteWaveLab extends HTMLElement{
+ connectedCallback(){
+  if(this.firstElementChild)return;
+  const format=n=>n.toLocaleString('es-CL',{maximumFractionDigits:1});
+  const cases=[{period:12,limit:30,checkpoint:16,amplitude:15},{period:8,limit:24,checkpoint:10,amplitude:11}];
+  const height=(time,model)=>40+model.amplitude*Math.cos(2*Math.PI*(time-model.period/4)/model.period);
+  const isCrest=(time,model)=>Math.abs((time-model.period/4)%model.period)<.01;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  let variant=0,time=0,marks=[],prediction=null,frame=0,playing=false,start=0,base=0;
+  this.className='wave-lab';
+  this.innerHTML=`
+   <header class="wave-head"><div><p class="wave-tag">Matemática M2 · Funciones periódicas</p>
+    <h2>Misión: sigue la ola</h2>
+    <p>En un estanque de pruebas, quieres programar un sensor para que registre la boya justo en su punto más alto.</p></div>
+    <span class="wave-cat" aria-hidden="true"></span></header>
+   <div class="wave-instrument">
+    <canvas aria-hidden="true" width="800" height="440"></canvas>
+    <div class="wave-readout"><span>Tiempo <strong data-wave-time></strong></span><span>Altura <strong data-wave-height></strong></span></div>
+   </div>
+   <div class="wave-transport">
+    <button type="button" data-wave-play>Reproducir</button>
+    <button type="button" data-wave-next>Avanzar 1 s</button>
+    <label>Recorrer el registro <input type="range" min="0" max="30" step="1" value="0" data-wave-scrub></label>
+   </div>
+   <div class="wave-work">
+    <section><h3>Encuentra cuánto dura el ciclo</h3>
+     <p>Detén la boya cuando esté arriba. Marca dos crestas seguidas y compara sus tiempos.</p>
+     <div class="wave-buttons"><button type="button" data-wave-mark>Marcar cresta</button><button type="button" data-wave-clear>Borrar marcas</button></div>
+     <p data-wave-marks>No hay marcas todavía.</p></section>
+    <form><h3>Programa el sensor</h3>
+     <p data-wave-prompt></p>
+     <label>Segundo de captura <input name="prediction" type="number" min="0" max="30" inputmode="numeric" required></label>
+     <button type="submit">Probar mi predicción</button>
+    </form>
+   </div>
+   <p role="status" class="wave-coach" data-wave-coach>Gatito Sabio: mira cómo sube y baja la boya. Cuando te detengas en una cresta, anota el tiempo.</p>
+   <button type="button" data-wave-transfer hidden>Probar con otro oleaje ↗</button>`;
+  const find=selector=>this.querySelector(selector);
+  const canvas=find('canvas'),ctx=canvas.getContext('2d');
+  const scrub=find('[data-wave-scrub]'),play=find('[data-wave-play]');
+  const predictionInput=find('[name="prediction"]'),transfer=find('[data-wave-transfer]');
+  const coach=text=>{find('[data-wave-coach]').textContent='Gatito Sabio: '+text;};
+  const stop=()=>{if(frame)cancelAnimationFrame(frame);frame=0;playing=false;play.textContent='Reproducir';};
+  this.stopWave=stop;
+  const draw=()=>{
+   const model=cases[variant],v=height(time,model);
+   find('[data-wave-time]').textContent=format(time)+' s';
+   find('[data-wave-height]').textContent=format(v)+' cm';
+   scrub.value=String(Math.round(time));
+   scrub.setAttribute('aria-valuetext',format(time)+' segundos, altura '+format(v)+' centímetros');
+   if(!ctx)return;
+   const w=canvas.width,h=canvas.height;
+   ctx.clearRect(0,0,w,h);
+   const sky=ctx.createLinearGradient(0,0,0,h);
+   sky.addColorStop(0,'#40245f');sky.addColorStop(.54,'#281742');sky.addColorStop(1,'#191028');
+   ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+   // The moving buoy, water and sensor trace all use the same model.
+   const top=34,floor=232,waterY=value=>floor-value*3;
+   const buoyX=236,by=waterY(v);
+   ctx.beginPath();ctx.moveTo(25,by);
+   for(let x=25;x<=775;x+=3)ctx.lineTo(x,waterY(height(time+(x-buoyX)/150,model)));
+   ctx.lineTo(775,floor);ctx.lineTo(25,floor);ctx.closePath();
+   const water=ctx.createLinearGradient(0,58,0,floor);
+   water.addColorStop(0,'#975ddb');water.addColorStop(1,'#563184');
+   ctx.fillStyle=water;ctx.fill();
+   ctx.strokeStyle='#d9baff';ctx.lineWidth=2;ctx.stroke();
+   ctx.fillStyle='#ffd15b';
+   ctx.beginPath();ctx.ellipse(buoyX,by-5,19,9,0,0,Math.PI*2);ctx.fill();
+   ctx.fillRect(buoyX-2,by-33,4,25);
+   ctx.fillStyle='#fff3d2';ctx.fillRect(buoyX+2,by-32,13,8);
+   ctx.font='29px system-ui';ctx.textAlign='left';ctx.fillText('Boya',buoyX-22,top);
+   ctx.strokeStyle='#fff3d2aa';ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(buoyX,by+12);ctx.lineTo(buoyX,floor);ctx.stroke();ctx.setLineDash([]);
+   const left=75,right=733,low=390,high=266,px=t=>left+(right-left)*t/model.limit,py=y=>low-(y-22)*(low-high)/36;
+   ctx.fillStyle='#1b1029';ctx.fillRect(left,high,right-left,low-high);
+   ctx.font='29px system-ui';ctx.fillStyle='#e8d5fa';ctx.textAlign='left';
+   ctx.fillText('Altura registrada (cm)',left,high-11);
+   ctx.textAlign='right';ctx.strokeStyle='#785a90';ctx.lineWidth=1;
+   for(const n of [25,40,55]){const p=py(n);ctx.beginPath();ctx.moveTo(left,p);ctx.lineTo(right,p);ctx.stroke();ctx.fillText(String(n),left-8,p+6);}
+   ctx.textAlign='center';
+   for(let j=0;j<=4;j++){const t=j*model.limit/4;ctx.fillText(format(t)+' s',px(t),low+25);}
+   const lineEnd=Math.max(time,...marks,0);
+   ctx.beginPath();ctx.moveTo(px(0),py(height(0,model)));
+   for(let t=.10;t<lineEnd;t+=.10)ctx.lineTo(px(t),py(height(t,model)));
+   ctx.lineTo(px(lineEnd),py(height(lineEnd,model)));ctx.strokeStyle='#be91f7';ctx.lineWidth=3;ctx.stroke();
+   if(prediction!==null){
+    ctx.strokeStyle='#ffd15b';ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(px(prediction),high);ctx.lineTo(px(prediction),low);ctx.stroke();ctx.setLineDash([]);
+   }
+   for(const t of [...marks,time]){
+    ctx.fillStyle='#ffd15b';ctx.beginPath();ctx.arc(px(t),py(height(t,model)),6,0,Math.PI*2);ctx.fill();
+   }
+  };
+  const setTime=t=>{time=Math.min(cases[variant].limit,Math.max(0,t));draw();};
+  const describe=()=>{
+   const m=cases[variant];
+   scrub.max=String(m.limit);predictionInput.max=String(m.limit);
+   find('[data-wave-prompt]').textContent='¿En qué segundo registrarías la primera cresta después de los '+m.checkpoint+' s?';
+  };
+  const markText=()=>{
+   const sorted=[...marks].sort((a,b)=>a-b);
+   const seconds=sorted.length===2?sorted[1]-sorted[0]:null;
+   find('[data-wave-marks]').textContent=seconds!==null?'Crestas en '+sorted.join(' s y ')+' s. Diferencia: '+seconds+' s.':
+    sorted.length?'Primera cresta: '+sorted[0]+' s.':'No hay marcas todavía.';
+   return seconds;
+  };
+  const tick=stamp=>{
+   if(!playing||!this.isConnected){stop();return;}
+   if(start===0)start=stamp;
+   setTime(base+(stamp-start)/1000*3);
+   if(time>=cases[variant].limit)stop();else frame=requestAnimationFrame(tick);
+  };
+  play.addEventListener('click',()=>{
+   if(reduce.matches){stop();setTime(time>=cases[variant].limit?0:Math.floor(time)+1);return;}
+   if(playing){stop();return;}
+   if(time>=cases[variant].limit)setTime(0);
+   base=time;start=0;playing=true;play.textContent='Pausar';
+   frame=requestAnimationFrame(tick);
+  });
+  scrub.addEventListener('input',()=>{stop();setTime(Number(scrub.value));});
+  find('[data-wave-next]').addEventListener('click',()=>{stop();setTime(Math.floor(time)+1);});
+  find('[data-wave-mark]').addEventListener('click',()=>{
+   stop();
+   const selected=Math.round(time);
+   setTime(selected);
+   if(!isCrest(selected,cases[variant])){coach('A ese segundo aún puedes buscar una altura mayor. Recorre los instantes vecinos y vuelve a marcar.');return;}
+   if(marks.includes(selected)){coach('Ya guardaste esa cresta. Busca la siguiente.');return;}
+   marks=[...marks.slice(-1),selected];draw();
+   const gap=markText();
+   coach(gap===null?'Guardaste una cresta. Busca la siguiente.':gap===cases[variant].period?
+    'La diferencia entre crestas consecutivas es el período. Usa ese salto para programar una captura.':
+    'Entre estas dos marcas hay más de una vuelta. Marca crestas consecutivas para encontrar el período.');
+  });
+  find('[data-wave-clear]').addEventListener('click',()=>{marks=[];markText();draw();coach('Puedes registrar dos crestas nuevas.');});
+  find('form').addEventListener('submit',event=>{
+   event.preventDefault();stop();
+   const guess=predictionInput.valueAsNumber,m=cases[variant];
+   if(!Number.isInteger(guess))return;
+   prediction=guess;setTime(guess);
+   const first=m.period/4;
+   const target=first+(Math.floor((m.checkpoint-first)/m.period)+1)*m.period;
+   if(guess===target){
+    coach('¡Cachaste! El sensor cae en la primera cresta posterior al límite. Desde la cresta de '+first+' s, saltas de '+m.period+' en '+m.period+' segundos.');
+    if(variant===0)transfer.hidden=false;
+   }else if(guess<=m.checkpoint){
+    coach('La captura tiene que ocurrir después de '+m.checkpoint+' s. Busca la siguiente cresta a partir de ahí.');
+   }else if(isCrest(guess,m)){
+    coach('La boya sí está arriba ahí. Hay una cresta anterior que también queda después de '+m.checkpoint+' s. Retrocede un período.');
+   }else{
+    coach('Mira el registro en el segundo que elegiste. La boya está a '+format(height(guess,m))+' cm. Usa una cresta que ya mediste y súmale períodos hasta pasar el límite.');
+   }
+  });
+  transfer.addEventListener('click',()=>{
+   stop();variant=1;marks=[];prediction=null;predictionInput.value='';transfer.hidden=true;
+   describe();markText();setTime(0);
+   coach('Cambió el oleaje. Mide de nuevo el período antes de programar el sensor.');
+   scrub.focus();
+  });
+  describe();draw();
+ }
+ disconnectedCallback(){this.stopWave?.();}
+}
+if(!customElements.get('cachaste-wave-lab'))customElements.define('cachaste-wave-lab',CachasteWaveLab);
