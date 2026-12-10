@@ -14,8 +14,8 @@ android {
         minSdk 24
         targetSdk 36
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        versionCode 56
-        versionName '1.5.0-rc23'
+        versionCode 57
+        versionName '1.5.0-rc24'
         buildConfigField 'boolean', 'CACHASTE_PLAY_ENABLED', String.valueOf(System.getenv('CACHASTE_PLAY_ENABLED') == 'true')
     }
     signingConfigs {
