@@ -10,7 +10,7 @@ test('A closed registration button explains availability without requiring login
   await expect(page.locator('#login-form')).toBeVisible();
 });
 
-test('The landing leads from free signup through OTP to practice and optional Premium',async({page})=>{
+test('A visitor can try a subject before free signup, OTP, practice and optional Premium',async({page})=>{
   await page.request.post('/__qa/control',{data:{reset:true,active:false,signupEnabled:true,basicEnabled:true}});
   await page.addInitScript(origin=>{
     const transport=window.fetch.bind(window);
@@ -23,7 +23,14 @@ test('The landing leads from free signup through OTP to practice and optional Pr
   },supabase);
   try{
     await page.goto('/');
-    await page.locator('.deck-primary').click();
+    await page.getByRole('link',{name:/Ciencias Biología/}).click();
+    await expect(page.getByRole('heading',{name:'¿El agua hizo la diferencia?'})).toBeVisible();
+    await page.getByRole('slider',{name:'Agua (mL)'}).fill('60');
+    await page.getByRole('button',{name:'Comparar montajes'}).click();
+    await page.getByText('Comprueba lo aprendido con otro caso').click();
+    await page.getByRole('button',{name:'La cantidad de agua'}).click();
+    await expect(page.getByRole('heading',{name:'¡Cachaste! Sigue con tu práctica'})).toBeVisible();
+    await page.getByRole('link',{name:'Crear cuenta gratis',exact:true}).click();
     await expect(page.getByRole('heading',{name:'Crea tu cuenta gratis'})).toBeVisible();
     await expect(page.locator('#signup-form')).toBeVisible();
     await expect(page.locator('#login-form')).toHaveCount(0);

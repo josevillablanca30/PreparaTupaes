@@ -328,7 +328,7 @@ document.querySelectorAll('[data-install]').forEach(b=>b.addEventListener('click
  try{
   config=await(await fetch('/api/config')).json();
   if(config.reviewPublic===true){
-   root.innerHTML='<section class="account-card"><h1>Vista de revisión</h1><p>El registro y los pagos se prueban en un entorno aislado.</p><a class="primary-button" href="/radar-paes.html">Explorar Radar PAES</a></section>';
+   root.innerHTML='<section class="account-card"><h1>Vista de revisión</h1><p>El registro y los pagos se prueban en un entorno aislado.</p><a class="primary-button" href="/tutor-interactivo.html">Probar el tutor interactivo</a> <a class="secondary-button" href="/radar-paes.html">Explorar Radar PAES</a></section>';
    root.setAttribute('aria-busy','false');
    return;
   }

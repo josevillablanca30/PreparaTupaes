@@ -184,6 +184,7 @@ test('El Gatito guía una simulación que permite medir, predecir y repetir con 
  await guess.fill('18');
  await page.getByRole('button',{name:'Probar mi predicción'}).click();
  await expect(page.locator('[data-wave-coach]')).toContainText('8 en 8');
+ await expect(page.getByRole('heading',{name:'¡Cachaste! Sigue con tu práctica'})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.screenshot({path:info.outputPath('mision-boya.png'),animations:'disabled',fullPage:true});
 });

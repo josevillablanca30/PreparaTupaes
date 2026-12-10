@@ -107,6 +107,8 @@
  window.CachasteInteractiveTutor={render:q=>renderLab(labFor(q))};
  const stage=document.querySelector('#lab-main');
  const demo=document.querySelector('[data-lab-preview]');
+ const nextTitle=document.querySelector('#lab-next-title');
+ stage?.addEventListener('cachaste:lab-complete',()=>{if(nextTitle)nextTitle.textContent='¡Cachaste! Sigue con tu práctica';});
  if(demo)demo.innerHTML=renderLab('pendiente',{preview:true});
  const value=(lab,name)=>Number(lab.querySelector('[data-'+name+']').value);
  const report=(lab,key,message)=>{lab.querySelector('[data-'+key+']').textContent=message;};
@@ -172,6 +174,7 @@
   if(!button)return;
   if(stage&&button.dataset.openLab){
    stage.innerHTML=renderLab(button.dataset.openLab);
+   if(nextTitle)nextTitle.textContent='Sigue practicando a tu ritmo';
    for(const tab of document.querySelectorAll('[data-open-lab]'))tab.setAttribute('aria-pressed',String(tab===button));
    return;
   }
@@ -206,6 +209,7 @@
    const task=transfer[lab.dataset.lab],correct=Number(button.dataset.transfer)===task.correct;
    report(lab,'transfer-result',correct?task.answer:task.hint);
    checkpoint(lab,'transfer',correct);
+   if(stage?.contains(lab)&&nextTitle)nextTitle.textContent=correct?'¡Cachaste! Sigue con tu práctica':'Sigue practicando a tu ritmo';
   }
  });
  if(stage){
@@ -357,6 +361,7 @@ class CachasteWaveLab extends HTMLElement{
    if(guess===target){
     coach('¡Cachaste! El sensor cae en la primera cresta posterior al límite. Desde la cresta de '+first+' s, saltas de '+m.period+' en '+m.period+' segundos.');
     if(variant===0)transfer.hidden=false;
+    else this.dispatchEvent(new Event('cachaste:lab-complete',{bubbles:true}));
    }else if(guess<=m.checkpoint){
     coach('La captura tiene que ocurrir después de '+m.checkpoint+' s. Busca la siguiente cresta a partir de ahí.');
    }else if(isCrest(guess,m)){
