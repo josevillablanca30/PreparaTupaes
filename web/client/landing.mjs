@@ -1,3 +1,4 @@
+import{captureCampaign}from'./campaign-attribution.mjs';
 import{initPwa}from'./shell.mjs';
 import{isRecoveryReturn,captureRecoveryReturn}from'./recovery-flow.mjs';
 import{mountRecoveryPage}from'./recovery-page.mjs';
@@ -22,6 +23,7 @@ function showRecoveryReturn(){
 }
 window.addEventListener('hashchange',showRecoveryReturn);
 if(!showRecoveryReturn()){
+captureCampaign(location.search);
 initPwa();
 (async()=>{try{const response=await fetch('/api/billing',{method:'POST',headers:{'content-type':'application/json','x-cachaste-request':'1'},body:JSON.stringify({action:'status'})});if(!response.ok)return;const state=await response.json();if(state.ready){document.querySelector('[data-opening]')?.remove();const note=document.querySelector('[data-plan-note]');if(note)note.textContent='Precios en pesos chilenos. La suscripción se renueva hasta que la canceles. Revisa las condiciones en el checkout oficial de Mercado Pago.';}if(state.trialAvailable){const trial=document.querySelector('[data-trial]');if(trial)trial.textContent='7 días gratis y luego $7.990 mensuales. Sujeto a elegibilidad.';}}catch{}})();
 }

@@ -1,3 +1,4 @@
+import{captureCampaign}from'./campaign-attribution.mjs';
 import{getWebClient,nextLearningPage,startGoogleSignIn,finishAuthReturn}from'./auth.mjs';
 import{PLANS}from'../shared/config.mjs';
 import{basicQuotaSummary}from'./basic-quota.mjs';
@@ -8,6 +9,7 @@ import{mountRecoveryPage}from'./recovery-page.mjs';
 if(isRecoveryReturn(location)){
  mountRecoveryPage({root:document.getElementById('account-root'),status:document.getElementById('account-status')});
 }else{
+captureCampaign(location.search);
 const root=document.getElementById('account-root'),status=document.getElementById('account-status');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=x=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(x);
@@ -325,6 +327,11 @@ document.querySelectorAll('[data-install]').forEach(b=>b.addEventListener('click
 (async()=>{
  try{
   config=await(await fetch('/api/config')).json();
+  if(config.reviewPublic===true){
+   root.innerHTML='<section class="account-card"><h1>Vista de revisión</h1><p>El registro y los pagos se prueban en un entorno aislado.</p><a class="primary-button" href="/radar-paes.html">Explorar Radar PAES</a></section>';
+   root.setAttribute('aria-busy','false');
+   return;
+  }
   if(config.signupEnabled===true&&accountQuery().get('crear')==='1')emailMode='signup';
   sdk=getWebClient(config);
   sdk.auth.onAuthStateChange(event=>{

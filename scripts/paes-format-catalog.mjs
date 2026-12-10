@@ -1,18 +1,22 @@
 import {formatItems,formatPassage} from '../content/paes-formato-2027.mjs';
 import {formatItems2,formatPassage2} from '../content/paes-formato-ampliacion-2027.mjs';
 import {formatItems3,formatPassage3} from '../content/paes-formato-tercera-2027.mjs';
+import {contextualRevisions} from '../content/paes-contexto-2.mjs';
 import {auditRetirements} from '../content/paes-auditoria-2027.mjs';
 
 export const formatOrigin='original-formato-paes-2027';
 
 export function addPaesFormat(items,texts,learning,mode){
  if(mode==='off')return;
- if(!['active','archive'].includes(mode))throw Error('Modo del lote PAES desconocido: '+mode);
+ if(!['active','archive','review'].includes(mode))throw Error('Modo del lote PAES desconocido: '+mode);
 
  const byKey=new Map(items.map(q=>[q.key,q]));
  const keys=new Set(byKey.keys());
  const passages=new Map([formatPassage,formatPassage2,formatPassage3].map(p=>[p.id,p]));
- const added=[...formatItems,...formatItems2,...formatItems3].map(row=>{
+ const original=[...formatItems,...formatItems2,...formatItems3];
+ const revised=mode==='review'?contextualRevisions(original):[];
+ const replaced=new Set(revised.map(row=>row.previous));
+ const added=[...original,...revised].map(row=>{
   const base=byKey.get(row.base);
   if(!base)throw Error('Falta el ítem de referencia '+row.base);
   const subject=base.subjectKey;
@@ -44,14 +48,15 @@ export function addPaesFormat(items,texts,learning,mode){
    family:passageId?subject+':'+passageId+':'+row.skill:key,
    transferGroup:passageId?passageId+':'+row.skill:row.id,origin:formatOrigin,sourceKey:row.base,
    formatSkill:row.skill,formatStimulus:passageId?'pasaje':visual?.type||'condiciones',
-   formatArchived:mode==='archive',
+   formatArchived:mode==='archive'||replaced.has(row.id),
+   ...(row.previous?{replacesKey:subject+':'+row.previous,context:row.context,prompt:row.prompt}:{}),
    supplementary:false,examEligible:true,difficulty:'PAES-intermedia',
    question,q:subject==='M1'?question:undefined,visual,passageId,options,answer,explanations,steps,easy,example,
    why:easy,hint:visual||passageId?'Identifica qué dato del estímulo necesitas para distinguir las alternativas.':'Revisa qué puedes determinar con cada condición por separado.',
    editorial:{steps,easy,example},teaching
   };
  });
- if(mode==='active'){
+ if(mode==='active'||mode==='review'){
   for(const q of items){
    const reason=auditRetirements[q.subjectKey]?.[q.id];
    if(reason){

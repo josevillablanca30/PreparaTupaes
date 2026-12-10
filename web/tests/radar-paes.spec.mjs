@@ -23,6 +23,13 @@ test('Radar PAES lets students compare a table and examine a graph without start
 test('the vertical view shows the complete stimulus and question without choices or a solution',async({page,request})=>{
  for(const subject of ['ciencias','m2','m1']){
   await page.goto('/radar-paes.html?materia='+subject+'&vista=video');
+  const context=page.locator('.radar-context');
+  await expect(context).toContainText({ciencias:'germinación',m2:'estanque de pruebas',m1:'arrienda bicicletas'}[subject]);
+  const order=await context.evaluate(element=>[
+   element.nextElementSibling?.tagName,
+   element.nextElementSibling?.nextElementSibling?.id
+  ]);
+  expect(order).toEqual(['FIGURE','radar-question']);
   await expect(page.locator('figcaption')).toBeVisible();
   await expect(page.locator('#radar-question')).toBeVisible();
   if(subject==='m2'){

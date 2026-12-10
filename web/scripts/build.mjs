@@ -18,6 +18,8 @@ import{fileURLToPath}from'node:url';
 const root=fileURLToPath(new URL('../../',import.meta.url)),out=path.join(root,'web/dist');
 process.chdir(root);execFileSync(process.execPath,['web/scripts/verify-android.mjs'],{stdio:'inherit'});
 const commercial=process.env.CACHASTE_COMMERCIAL_RELEASE==='true';
+const reviewPublic=process.env.CACHASTE_PUBLIC_REVIEW==='true';
+if(reviewPublic&&commercial)throw Error('PUBLIC_REVIEW_REQUIRES_PAYMENTS_OFF');
 const paesFormat=process.env.CACHASTE_PAES_FORMAT_2027||(commercial?'active':'off');
 process.env.CACHASTE_PAES_FORMAT_2027=paesFormat;
 await import('../../scripts/build.mjs');
@@ -50,6 +52,7 @@ const recoveryDocument=await readFile(path.join(out,'recuperar.html'),'utf8'),re
 if(!recoveryBody)throw Error('RECOVERY_DOCUMENT_REQUIRED');
 const landingPath=path.join(out,'index.html');
 let landing=await readFile(landingPath,'utf8');
+if(reviewPublic)landing=landing.replace('<main id="contenido">','<main id="contenido"><p class="paes-access-note" role="status">Vista de revisión. Puedes explorar Radar y el tutor. Las cuentas, partidas y compras se prueban en un entorno aislado.</p>');
 landing=landing.replace('<script src="/landing.js" defer></script>','').replace('<meta charset="utf-8">','<meta charset="utf-8"><meta name="referrer" content="no-referrer"><script src="/landing.js"></script>').replace('</head>','<link rel="stylesheet" href="/recovery.css"></head>').replace('</body>','<template id="recovery-page-template">'+recoveryBody+'</template></body>');
 await writeFile(landingPath,landing);
 for(const file of await readdir(path.join(out,'icons')))if(file.endsWith('.base64')){await writeFile(path.join(out,'icons',file.slice(0,-7)),Buffer.from(await readFile(path.join(out,'icons',file),'utf8'),'base64'));await rm(path.join(out,'icons',file));}
@@ -101,7 +104,7 @@ if(!contentKey){if(process.env.CF_PAGES||contentKeyBinding)throw Error('Configur
 if(Buffer.from(contentKey,'base64').length!==32)throw Error('BANK_CONTENT_KEY must contain exactly 32 random bytes encoded as base64');
 const encryptedFiles={};await mkdir(path.join(out,'__encrypted'),{recursive:true});
 for(const name of protectedFiles){const plain=await readFile(path.join(out,name)),nonce=randomBytes(12),cipher=createCipheriv('aes-256-gcm',Buffer.from(contentKey,'base64'),nonce);cipher.setAAD(Buffer.from(name));const sealed=Buffer.concat([nonce,cipher.update(plain),cipher.final(),cipher.getAuthTag()]),asset='/__encrypted/'+createHash('sha256').update(name).digest('hex')+'.bin';encryptedFiles[name]=asset;await writeFile(path.join(out,asset),sealed);}
-const workerEntry=`import{createGateway}from'./server/gateway.mjs';export default createGateway(${JSON.stringify({revision,pagePolicies,protectedFiles,accountFiles,encryptedFiles,contentKeyBinding,commercial})});`;
+const workerEntry=`import{createGateway}from'./server/gateway.mjs';export default createGateway(${JSON.stringify({revision,pagePolicies,protectedFiles,accountFiles,encryptedFiles,contentKeyBinding,commercial,reviewPublic})});`;
 await build({stdin:{contents:workerEntry,resolveDir:path.join(root,'web'),sourcefile:'worker-entry.mjs'},outfile:path.join(out,'_worker.js'),bundle:true,minify:true,format:'esm',platform:'browser',target:'es2022',legalComments:'eof'});
 await writeFile(path.join(out,'_routes.json'),JSON.stringify({version:1,include:['/*'],exclude:[]}));
 await writeFile(path.join(out,'version.json'),JSON.stringify({revision,androidBase:'add8a5979d28cb1f7598767bb4bf1ad7b8328937',androidUiReference:ANDROID_UI_REFERENCE,contentBase:CONTENT_BASE,distribution:'web-commercial',paymentsEnabledByBuild:commercial,paesFormat,paesPilotQuestions:formatCatalogue?.items.filter(q=>q.origin===formatOrigin&&!q.formatArchived).length||0,paesAuditedRetirements:formatCatalogue?.items.filter(q=>q.paesRetirementReason).length||0})+'\n');

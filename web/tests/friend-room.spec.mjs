@@ -2,19 +2,28 @@ import {test,expect} from '@playwright/test';
 import {database,users,sessions} from './database.mjs';
 import {paesFormatSeed} from '../../scripts/paes-format-seed.mjs';
 
-test('Tres navegadores comparten un código, una pregunta y el resultado',async({browser})=>{
+test('Seis navegadores comparten el código y completan cinco rondas',async({browser},info)=>{
+ test.setTimeout(120000);
  const db=await database();
- const browsers=[];
+ const browsers=[],players=[...users],tokens=[...sessions];
+ for(let i=3;i<6;i++){
+  players.push('10000000-0000-4000-8000-00000000000'+(i+1));
+  tokens.push('20000000-0000-4000-8000-00000000000'+(i+1));
+  await db.query('insert into auth.users(id) values($1)',[players[i]]);
+  await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[tokens[i],players[i]]);
+ }
  await db.exec(paesFormatSeed('load'));
  let queue=Promise.resolve();
  try{
-  for(let n=0;n<3;n++){
-   const context=await browser.newContext({viewport:{width:n===0?320:1040,height:760}});
+  for(let n=0;n<6;n++){
+   const context=await browser.newContext({viewport:{width:n===0?390:1040,height:760},
+    ...(n===0&&process.env.CACHASTE_QA_RECORD==='1'?{recordVideo:{dir:info.outputPath('video'),size:{width:390,height:760}}}:{})
+   });
    browsers.push(context);
    await context.route('**/api/friend-room',route=>{
     const {action,data}=route.request().postDataJSON();
     const run=queue.then(async()=>{
-     await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:users[n],session_id:sessions[n],role:'authenticated'})]);
+     await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:players[n],session_id:tokens[n],role:'authenticated'})]);
      await db.exec('set role authenticated');
      let json,status=200;
      try{json=(await db.query('select public.cachaste_friend_room($1,$2::jsonb) result',[action,JSON.stringify(data)])).rows[0].result;}
@@ -27,30 +36,44 @@ test('Tres navegadores comparten un código, una pregunta y el resultado',async(
    });
   }
   const pages=await Promise.all(browsers.map(c=>c.newPage()));
-  const [host,a,b]=pages;
+  const [host,...guests]=pages;
   await host.goto('/sala.html');
   await host.getByLabel('Tu apodo').fill('Violeta');
   await host.getByRole('button',{name:'Crear sala'}).click();
   await expect(host).toHaveURL(/sala=[0-9A-F]{12}/);
-  for(const [guest,name] of [[a,'María'],[b,'Pablo']]){
+  for(const [index,guest] of guests.entries()){
    await guest.goto(host.url());
    await expect(guest.getByLabel('Código de invitación')).not.toHaveValue('');
-   await guest.getByLabel('Tu apodo').fill(name);
+   await guest.getByLabel('Tu apodo').fill(['María','Pablo','Sol','Nico','Camila'][index]);
    await guest.getByRole('button',{name:'Entrar a la sala'}).click();
    await expect(guest.getByText('Esperando a quien creó la sala.')).toBeVisible();
   }
+  await expect(host.getByText('6 de 6 jugadores')).toBeVisible();
+  await host.screenshot({path:info.outputPath('sala-seis-jugadores.png')});
   await host.getByRole('button',{name:'Empezar partida'}).click();
-  await host.getByRole('button',{name:'Enviar a María'}).click();
-  await Promise.all([a,b].map(p=>p.getByRole('button',{name:'Seguir sin poder'}).click()));
-  for(const page of pages)await expect(page.locator('.room-options button').first()).toBeEnabled();
-  const prompts=await Promise.all(pages.map(p=>p.locator('#room-game h3').textContent()));
-  assertSameQuestion(prompts);
-  await host.reload();
-  await expect(host.locator('.room-options button').first()).toBeEnabled();
-  await Promise.all(pages.map(p=>p.locator('.room-options button').first().click()));
-  await expect(host.getByText('Así se resolvía')).toBeVisible();
-  await expect(host.getByText('Violeta usó Te tengo fe sobre María')).toBeVisible();
-  expect(await host.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  for(let round=1;round<=5;round++){
+   if(round===1){
+    await host.getByRole('button',{name:'Enviar a María'}).click();
+    await Promise.all(guests.map(p=>p.getByRole('button',{name:'Seguir sin poder'}).click()));
+   }else await Promise.all(pages.map(p=>p.getByRole('button',{name:'Seguir sin poder'}).click()));
+   await Promise.all(pages.map(p=>expect(p.locator('.room-options button').first()).toBeEnabled()));
+   assertSameQuestion(await Promise.all(pages.map(p=>p.locator('#room-game h3').textContent())));
+   if(round===1){
+    await host.reload();
+    await expect(host.locator('.room-options button').first()).toBeEnabled();
+   }
+   await Promise.all(pages.map(p=>p.locator('.room-options button').first().click()));
+   await expect(host.getByText('Así se resolvía')).toBeVisible();
+   if(round===1){
+    await expect(host.getByText('Violeta usó Te tengo fe sobre María')).toBeVisible();
+    await host.screenshot({path:info.outputPath('sala-resolucion.png')});
+   }
+   if(round<5)await db.exec("update cachaste_rooms.rooms set deadline=clock_timestamp()-interval '1 second'");
+  }
+  await Promise.all(pages.map(p=>expect(p.getByRole('heading',{name:'Resultado final'})).toBeVisible()));
+  await expect(host.locator('.room-board li')).toHaveCount(6);
+  await host.screenshot({path:info.outputPath('sala-podio.png')});
+  expect(await host.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
  }finally{
   await Promise.all(browsers.map(c=>c.close()));
   await queue;
@@ -103,4 +126,18 @@ test('La portada PAES cambia de escena y permite explorar sin iniciar una partid
  await page.screenshot({path:testInfo.outputPath('portada-paes.png'),animations:'disabled'});
  await page.getByRole('link',{name:/Explorar tutor/}).click();
  await expect(page.getByRole('heading',{name:'Marca la pista del texto'})).toBeVisible();
+});
+
+test('El tutor M2 deja ver la misma fase antes de pedir una transferencia',async({page},info)=>{
+ await page.goto('/tutor-interactivo.html?materia=m2');
+ await expect(page.getByRole('heading',{name:'Sigue un ciclo'})).toBeVisible();
+ await page.locator('[data-cycle]').fill('15');
+ await expect(page.locator('[data-phase]')).toHaveText('15 s · 55 cm');
+ await expect(page.locator('[data-lab-result]')).toContainText('Compara 15 s con 3 s');
+ await page.getByText('Comprueba lo aprendido con otro caso').click();
+ await page.getByRole('button',{name:'A los 14 segundos'}).click();
+ await expect(page.locator('[data-transfer-result]')).toContainText('próximo ciclo');
+ await page.getByRole('button',{name:'A los 17 segundos'}).click();
+ await expect(page.locator('[data-transfer-result]')).toContainText('7 + 10 = 17 s');
+ await page.screenshot({path:info.outputPath('tutor-m2.png'),animations:'disabled',fullPage:true});
 });

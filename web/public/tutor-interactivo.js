@@ -1,5 +1,11 @@
 (()=>{
  const transfer={
+  ciclo:{
+   ask:'Un aspersor repite su recorrido cada 10 segundos. Pasa por el extremo izquierdo a los 7 segundos. ¿Cuándo vuelve por primera vez a ese extremo?',
+   options:['A los 10 segundos','A los 14 segundos','A los 17 segundos'],correct:2,
+   answer:'El extremo vuelve en la misma fase del ciclo. Suma el período al tiempo que leíste: 7 + 10 = 17 s.',
+   hint:'¿En qué segundo del ciclo están los 7 s? Busca ese mismo momento en el próximo ciclo.'
+  },
   experimento:{
    ask:'Dos macetas tienen el mismo tipo de planta, luz y tierra. Una recibe 50 mL y la otra 80 mL de agua. ¿Qué factor permite comparar el montaje?',
    options:['El tipo de tierra','La cantidad de agua','La cantidad de luz'],correct:1,
@@ -38,7 +44,16 @@
   <text x="234" y="97" fill="#fff">x</text><text x="112" y="18" fill="#fff">y</text>
  </svg>`;
  const quotes=['La sala estaba vacía.','Cada vez que crujía la puerta, Clara levantaba la vista y acercaba una segunda silla.','Afuera, oscurecía temprano.'];
+ const cycleHeights=[40,55,40,25,40,55,40,25,40];
+ const cycleGraph='<svg class="lab-plot" viewBox="0 0 280 140" role="img" aria-label="Dos ciclos de un movimiento cada 12 segundos">'+
+  '<path d="M28 18v100h230M143 18v100" stroke="#b9add4" fill="none"/>'+
+  '<path d="M28 68l28.75 -32 28.75 32 28.75 32 28.75 -32 28.75 -32 28.75 32 28.75 32 28.75 -32" fill="none" stroke="#ffd15b" stroke-width="3"/>'+
+  '<circle cx="28" cy="68" r="6" fill="#f8edff" data-cycle-dot/>'+
+  '<g fill="#f8edff" font-size="13" text-anchor="middle"><text x="28" y="134">0</text><text x="143" y="134">12</text><text x="257" y="134">24 s</text></g></svg>';
  const labs={
+  ciclo:{title:'Sigue un ciclo',lead:'En el laboratorio, un flotador repite el mismo movimiento cada 12 segundos. Recorre el gráfico y compara la posición a ambos lados de la línea vertical.',
+   display:'<span class="lab-display-caption">Altura en función del tiempo</span>'+cycleGraph+'<div class="lab-metric" data-phase>0 s · 40 cm</div>',
+   controls:'<label class="lab-control">Tiempo (s)<input data-cycle type="range" min="0" max="24" step="3" value="0"><span data-cycle-value>0</span></label>'},
   experimento:{title:'Diseña una comparación',lead:'Quieres estudiar el efecto del agua. Ajusta la segunda maceta y comprueba qué puede concluirse.',
    display:`<span class="lab-display-caption">Montajes</span><div class="lab-board">${plant('Referencia',false)}${plant('Tu montaje',true)}</div><div class="lab-metric" data-design>Condiciones iguales</div>`,
    controls:`<label class="lab-control">Agua (mL)<input data-water type="range" min="20" max="80" step="10" value="40"><span data-water-value>40</span></label>
@@ -65,6 +80,7 @@
  function labFor(q){
   const name=String(q?.concept||'').toLowerCase(),skill=String(q?.formatSkill||'');
   if(q?.subjectKey==='Ciencias'&&(/variable|diseño experimental|grupo de control/.test(name)||skill==='Planificar y conducir una investigación'))return 'experimento';
+  if(q?.subjectKey==='M2'&&(/per[ií]od|trigonom[eé]tr/.test(name)||q.replacesKey==='M2:PF-M2-14'||q.id==='PF-M2-14'))return 'ciclo';
   if(/pendiente|función (lineal|afín)|tasa de cambio/.test(name))return 'pendiente';
   if(q?.subjectKey==='Lectura')return 'evidencia';
   return '';
@@ -95,6 +111,15 @@
    lab.querySelector('[data-water-level]').setAttribute('height',water/10);
    lab.querySelector('[data-lamp]').setAttribute('opacity',light/8);
    report(lab,'lab-result','');
+  }
+  if(control.matches('[data-cycle]')){
+   const t=Number(control.value),height=cycleHeights[t/3],d=lab.querySelector('[data-cycle-dot]');
+   d.setAttribute('cx',28+230*t/24);
+   d.setAttribute('cy',68-(height-40)*32/15);
+   report(lab,'cycle-value',t);
+   report(lab,'phase',t+' s · '+height+' cm');
+   report(lab,'lab-result',t>=12?'Compara '+t+' s con '+(t-12)+' s. En ambos instantes el flotador ocupa la misma posición dentro de su ciclo.':'Avanza 12 segundos y compara cómo se repite el movimiento.');
+   checkpoint(lab,'experiment',t>=12);
   }
   if(control.matches('[data-slope]')){
    const n=Number(control.value);
@@ -148,7 +173,7 @@
  });
  if(stage){
   const subject=new URLSearchParams(location.search).get('materia');
-  const preferred=subject==='lectora'?'evidencia':['m1','m2'].includes(subject)?'pendiente':'experimento';
+  const preferred=subject==='lectora'?'evidencia':subject==='m2'?'ciclo':subject==='m1'?'pendiente':'experimento';
   document.querySelector('[data-open-lab="'+preferred+'"]').click();
  }
 })();

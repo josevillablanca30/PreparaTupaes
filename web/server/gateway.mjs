@@ -14,7 +14,7 @@ const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{stat
 const jwtExpires=token=>{try{const s=token.split('.')[1];return JSON.parse(atob(s.replaceAll('-','+').replaceAll('_','/'))).exp*1000;}catch{return 0;}};
 const bearer=req=>req.headers.get('authorization')?.match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1];
 const cookie=req=>req.headers.get('cookie')?.split(';').map(x=>x.trim()).find(x=>x.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
-export function createGateway({fetcher=fetch,now=()=>Date.now(),revision='local',pagePolicies={},protectedFiles=[],accountFiles=[],encryptedFiles={},contentKeyBinding,commercial=false,allowDevelopmentHttp=false}={}){
+export function createGateway({fetcher=fetch,now=()=>Date.now(),revision='local',pagePolicies={},protectedFiles=[],accountFiles=[],encryptedFiles={},contentKeyBinding,commercial=false,reviewPublic=false,allowDevelopmentHttp=false}={}){
  const allowed=new Set(protectedFiles),accountAllowed=new Set(accountFiles),grants=new Map();
  async function backend(env,path,token,{body,method='GET'}={}){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
@@ -41,6 +41,12 @@ export function createGateway({fetcher=fetch,now=()=>Date.now(),revision='local'
   if(!allowDevelopmentHttp&&url.protocol!=='https:'&&!['127.0.0.1','localhost','[::1]'].includes(url.hostname)){url.protocol='https:';return Response.redirect(url.href,308);}
   if(url.hostname==='www.sitecacho.cl'){url.hostname='sitecacho.cl';return new Response(null,{status:308,headers:{location:url.href,'referrer-policy':'no-referrer'}});}
   if(path.includes('..')||path.includes('\\')||path.includes('\0')||/%[a-f\d]{2}/i.test(path))return json({error:'BAD_PATH'},400);
+  if(reviewPublic){
+   if(path==='/api/billing')return json({ready:false,trialAvailable:false});
+   if(path==='/api/config')return json({revision,reviewPublic:true,signupEnabled:false,basicEnabled:false});
+   if(path.startsWith('/api/')||path.startsWith('/app/')||path==='/app')
+    return json({error:'PUBLIC_REVIEW_ONLY'},403);
+  }
   const commercialHost=commercial&&url.origin===SEARCH_ORIGIN;
   const indexing=commercialHost&&env.WEB_INDEXING_ENABLED==='true';
   const payments=commercialHost&&env.WEB_PAYMENTS_ENABLED==='true';
