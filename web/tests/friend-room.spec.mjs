@@ -130,6 +130,7 @@ test('La portada PAES cambia de escena y permite explorar sin iniciar una partid
 
 test('El tutor M2 deja ver la misma fase antes de pedir una transferencia',async({page},info)=>{
  await page.goto('/tutor-interactivo.html?materia=m2');
+ await page.getByText('Ver la explicación guiada').click();
  await expect(page.getByRole('heading',{name:'Sigue un ciclo'})).toBeVisible();
  await page.locator('[data-cycle]').fill('15');
  await expect(page.locator('[data-phase]')).toHaveText('15 s · 55 cm');
@@ -140,4 +141,38 @@ test('El tutor M2 deja ver la misma fase antes de pedir una transferencia',async
  await page.getByRole('button',{name:'A los 17 segundos'}).click();
  await expect(page.locator('[data-transfer-result]')).toContainText('7 + 10 = 17 s');
  await page.screenshot({path:info.outputPath('tutor-m2.png'),animations:'disabled',fullPage:true});
+});
+
+test('El Gatito guía una simulación que permite medir, predecir y repetir con otro período',async({page},info)=>{
+ await page.goto('/');
+ await expect(page.getByRole('img',{name:'Gatito Sabio',exact:true})).toBeInViewport();
+ await page.getByRole('link',{name:'Probar una lección con el Gatito'}).click();
+ await expect(page.getByRole('heading',{name:'Misión: sigue la ola'})).toBeVisible();
+ const scrub=page.getByRole('slider',{name:'Recorrer el registro'});
+ await scrub.fill('9');
+ await page.getByRole('button',{name:'Marcar cresta'}).click();
+ await expect(page.getByRole('status').last()).toContainText('aún puedes buscar');
+ await scrub.fill('3');
+ await page.getByRole('button',{name:'Marcar cresta'}).click();
+ await scrub.fill('15');
+ await page.getByRole('button',{name:'Marcar cresta'}).click();
+ await expect(page.locator('[data-wave-marks]')).toContainText('Diferencia: 12 s');
+ const guess=page.getByLabel('Segundo de captura');
+ await guess.fill('15');
+ await page.getByRole('button',{name:'Probar mi predicción'}).click();
+ await expect(page.locator('[data-wave-coach]')).toContainText('después de 16 s');
+ await guess.fill('27');
+ await page.getByRole('button',{name:'Probar mi predicción'}).click();
+ await expect(page.locator('[data-wave-coach]')).toContainText('¡Cachaste!');
+ await expect(page.locator('[data-wave-height]')).toHaveText('55 cm');
+ await page.getByRole('button',{name:/Probar con otro oleaje/}).click();
+ await expect(page.locator('[data-wave-marks]')).toContainText('No hay marcas');
+ await guess.fill('24');
+ await page.getByRole('button',{name:'Probar mi predicción'}).click();
+ await expect(page.locator('[data-wave-coach]')).toContainText('Mira el registro');
+ await guess.fill('18');
+ await page.getByRole('button',{name:'Probar mi predicción'}).click();
+ await expect(page.locator('[data-wave-coach]')).toContainText('8 en 8');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.screenshot({path:info.outputPath('mision-boya.png'),animations:'disabled',fullPage:true});
 });

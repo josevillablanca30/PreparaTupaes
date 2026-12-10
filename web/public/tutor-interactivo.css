@@ -70,3 +70,35 @@
 
 .interactive-tutor[data-lab=ciclo]{--signal:#ffd15b;--glow:#a529e840}
 @media(max-width:470px){.lab-selector{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.wave-lab{display:block;margin:1.25rem 0;color:#f8edff;border:1px solid #9975bb;border-radius:1.35rem;padding:clamp(.9rem,3vw,1.65rem);background:linear-gradient(155deg,#301c46,#1a1127 60%);box-shadow:0 21px 50px #0c071666}
+.wave-head{display:grid;grid-template-columns:minmax(0,1fr) clamp(3.75rem,19vw,6.1rem);align-items:center;gap:.45rem}
+.wave-head p{margin:.4rem 0 .8rem;line-height:1.48;color:#f0def9}
+.wave-head .wave-tag{margin:0 0 .35rem;color:#ffd15b;font-size:.75rem;font-weight:750}
+.wave-head h2{margin:0;font-size:clamp(1.65rem,4.6vw,3rem);line-height:1.03;letter-spacing:-.055em}
+.wave-cat{display:block;aspect-ratio:1;background:url('assets/gatito-sabio-poses-v2.webp') 0 0/300% 200% no-repeat;filter:drop-shadow(0 0 12px #bb78eeb0)}
+.wave-instrument{overflow:hidden;border:1px solid #8c6aaa;border-radius:.8rem;background:#231631}
+.wave-instrument canvas{display:block;width:100%;height:auto}
+.wave-readout{display:flex;justify-content:space-between;padding:.55rem .68rem;border-top:1px solid #705887;gap:.45rem;font-size:.82rem;font-variant-numeric:tabular-nums}
+.wave-readout strong{color:#ffd15b;padding-left:.2rem}
+.wave-transport,.wave-buttons{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.wave-transport{margin:.6rem 0 .85rem}
+.wave-transport label{flex:1;min-width:min(100%,12rem)}
+.wave-lab :is(label,[data-wave-marks]){font-size:.85rem;color:#f0e0ff}
+.wave-lab input[type=range]{display:block;width:100%;accent-color:#ffd15b;min-height:44px;cursor:ew-resize;margin:0}
+.wave-lab button,.wave-lab input[type=number]{min-height:44px;padding:.48rem .7rem;border-radius:.65rem;border:1px solid #9677aa;background:#36234b;color:#f8edff;font:inherit;font-size:.86rem}
+.wave-lab button{font-weight:750;cursor:pointer}.wave-lab button[hidden]{display:none}
+.wave-lab :is(button,input):focus-visible,.wave-more summary:focus-visible{outline:2px solid #ffd15b;outline-offset:3px}
+.wave-work{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.wave-work>*{min-width:0;padding:.75rem;background:#2d1c3d;border:1px solid #76548d;border-radius:.8rem;margin:0}
+.wave-work h3{font-size:1.03rem;margin:.05rem 0 .35rem;color:#fff4ff}
+.wave-work p{margin:.32rem 0 .62rem;line-height:1.42;font-size:.87rem;color:#f0e0ff}
+.wave-work form label{display:flex;align-items:center;gap:.5rem;margin:0 0 .55rem;flex-wrap:wrap}
+.wave-work form input{width:5rem}
+.wave-work form button,.wave-lab [data-wave-transfer]{background:#ffd15b;color:#251631;border-color:#ffd15b}
+.wave-coach{margin:.8rem 0 .25rem;background:#342248;border-left:3px solid #ffd15b;padding:.65rem .75rem;font-size:.93rem;line-height:1.45}
+.wave-lab [data-wave-transfer]{margin-top:.5rem}
+.wave-more{padding:.45rem .7rem;border:1px solid #8d6eaa;border-radius:.65rem}
+.wave-more summary{cursor:pointer;color:#f2dcff;padding:.2rem 0;min-height:40px}
+@media(max-width:660px){.wave-work{grid-template-columns:1fr}.wave-transport label{min-width:100%}}
+@media(prefers-reduced-motion:reduce){.wave-lab [data-wave-play]{display:none}}
