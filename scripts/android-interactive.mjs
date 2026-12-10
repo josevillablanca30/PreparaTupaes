@@ -21,6 +21,7 @@ export async function installInteractiveAndroid(){
  for(const file of ['tutor-interactivo.css','tutor-interactivo.js','sala.css','sala-app.js','sala-native.js','radar-paes.css','radar-paes.js']){
   await copyFile('web/public/'+file,'dist/'+file);
  }
+ await copyFile('web/public/assets/landing-cat-rank-cutout.png','dist/assets/landing-cat-rank-cutout.png');
  await writeRadarData('dist');
  await copyFile('dist/daily-visuals.js','dist/sala-visuals.js');
  for(const page of ['tutor-interactivo.html','sala.html','radar-paes.html']){
