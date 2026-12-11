@@ -62,13 +62,7 @@ test('an unpaid student signs in, chooses a plan and enters only after server co
  await request.post('/__qa/control',{data:{active:false}});
  await expect(page.getByRole('heading',{name:'Tu preparación comienza aquí.'})).toBeVisible();
  await expect(page.locator('[data-plan]')).toHaveCount(0);
- await page.route('**/api/billing',async route=>{
-  const {action,plan}=route.request().postDataJSON();
-  if(action==='status')return route.fulfill({json:{ready:true,managementReady:true,trialAvailable:true}});
-  if(action==='refresh')return route.fulfill({json:{refreshed:true}});
-  expect({action,plan}).toEqual({action:'checkout',plan:'semanal'});
-  return route.fulfill({json:{checkoutUrl:new URL('/cuenta.html?checkout=return',route.request().url()).href}});
- });
+ await request.post('/__qa/control',{data:{checkoutFixture:true}});
  await page.reload();
  await page.getByLabel('Correo electrónico',{exact:true}).fill('student-a@example.invalid');
  await page.getByLabel('Contraseña',{exact:true}).fill('Isolated-qa-password-2026');
@@ -147,7 +141,9 @@ test('five subjects and all science tracks retain the full educational engine',a
   await page.goto('/app/inicio.html#courses');await page.locator('[data-action=pick-course][data-subject="'+subject+'"]').click();if(subject==='Ciencias'){await expect(page.locator('[data-action=pick-track]')).toHaveCount(4);await page.locator('[data-action=pick-track]').first().click();}
   await layout(page);await page.screenshot({path:info.outputPath('subject-'+subject+'.png'),fullPage:true});
  }
- expect(await page.evaluate(()=>window.CACHASTE_DAILY_CATALOG.items.length)).toBe(802);
+ const format=process.env.CACHASTE_PAES_FORMAT_2027||'off';
+ const counts={off:802,active:898,archive:898,review:922};
+ expect(await page.evaluate(()=>window.CACHASTE_DAILY_CATALOG.items.length)).toBe(counts[format]);
 });
 for(const subject of ['M1','M2','Lectura','Ciencias','Historia'])test(subject+': real lesson interaction, correction and persistence without granting mastery',async({page},info)=>{
  await enter(page);await page.locator('[data-action=pick-course][data-subject="'+subject+'"]').click();if(subject==='Ciencias')await page.locator('[data-track=Biología]').click();await page.locator('[data-action=game-mode]').click();await page.locator('.trail-stop.current .trail-node').click();await page.locator('[data-action=lesson]').click();await expect(page.locator('.visual-lesson')).toBeVisible();await page.locator('[data-action=intro-next]').click();

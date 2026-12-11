@@ -9,13 +9,14 @@ import {formatOrigin} from './paes-format-catalog.mjs';
 const json=value=>"'"+JSON.stringify(value).replaceAll("'","''")+"'::jsonb";
 
 export function paesFormatSeed(action,batch='all'){
- if(!['all','third'].includes(batch))throw Error('Lote desconocido: '+batch);
- if(batch==='third'&&['retire','restore'].includes(action))throw Error('La tercera tanda no incluye retiros');
+ if(!['all','third','context'].includes(batch))throw Error('Lote desconocido: '+batch);
+ if(batch!=='all'&&['retire','restore'].includes(action))throw Error('Este lote no incluye los retiros originales');
+ if(batch==='context'&&action!=='stage')throw Error('La versión de revisión se prepara con stage');
  const ctx=vm.createContext({});
  vm.runInContext(readFileSync(new URL('../learning-core.js',import.meta.url),'utf8'),ctx);
- const catalogue=dailyCatalog({paesFormat:'active'});
+ const catalogue=dailyCatalog({paesFormat:batch==='context'?'review':'active'});
  const thirdIds=new Set(formatItems3.map(q=>q.id));
- const questions=catalogue.items.filter(q=>q.origin===formatOrigin&&(batch==='all'||thirdIds.has(q.key.split(':')[1])));
+ const questions=catalogue.items.filter(q=>q.origin===formatOrigin&&(batch==='all'||(batch==='context'?q.replacesKey:thirdIds.has(q.key.split(':')[1]))));
  const keys=new Set(questions.map(q=>q.key));
  const competitionCatalog=competitionRows(catalogue);
  if(['retire','restore'].includes(action)){

@@ -80,6 +80,7 @@ function show(card) {
   '<button type="button" data-column="'+(index+1)+'" aria-pressed="false">'+escape(label)+'</button>').join('');
  article.innerHTML=
   '<div class="radar-card-top"><span>'+escape(card.subject)+'</span><span>Estímulo PAES</span></div>'+
+  '<p class="radar-context">'+escape(card.context)+'</p>'+
   '<figure><figcaption>'+escape(visual.caption)+'</figcaption>'+
   (isGraph?'<span class="radar-axis-title" aria-hidden="true">'+escape(visual.yTitle)+'</span><canvas role="img" aria-label="Gráfico de altura contra tiempo. Los datos están disponibles en la tabla."></canvas>'+
    (capture?'':'<div class="radar-graph-tools"><label>Explorar el tiempo <input type="range" min="0" max="'+(visual.labels.length-1)+'" value="0" aria-valuetext="'+escape(visual.labels[0])+' s · '+escape(visual.values[0])+' cm"></label><output>'+escape(visual.labels[0])+' s · '+escape(visual.values[0])+' cm</output></div>'+

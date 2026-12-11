@@ -14,7 +14,7 @@ const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{stat
 const jwtExpires=token=>{try{const s=token.split('.')[1];return JSON.parse(atob(s.replaceAll('-','+').replaceAll('_','/'))).exp*1000;}catch{return 0;}};
 const bearer=req=>req.headers.get('authorization')?.match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1];
 const cookie=req=>req.headers.get('cookie')?.split(';').map(x=>x.trim()).find(x=>x.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
-export function createGateway({fetcher=fetch,now=()=>Date.now(),revision='local',pagePolicies={},protectedFiles=[],accountFiles=[],encryptedFiles={},contentKeyBinding,commercial=false,allowDevelopmentHttp=false}={}){
+export function createGateway({fetcher=fetch,now=()=>Date.now(),revision='local',pagePolicies={},protectedFiles=[],accountFiles=[],encryptedFiles={},contentKeyBinding,commercial=false,reviewPublic=false,allowDevelopmentHttp=false,allowLoopbackOAuth=false}={}){
  const allowed=new Set(protectedFiles),accountAllowed=new Set(accountFiles),grants=new Map();
  async function backend(env,path,token,{body,method='GET'}={}){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
@@ -41,7 +41,15 @@ export function createGateway({fetcher=fetch,now=()=>Date.now(),revision='local'
   if(!allowDevelopmentHttp&&url.protocol!=='https:'&&!['127.0.0.1','localhost','[::1]'].includes(url.hostname)){url.protocol='https:';return Response.redirect(url.href,308);}
   if(url.hostname==='www.sitecacho.cl'){url.hostname='sitecacho.cl';return new Response(null,{status:308,headers:{location:url.href,'referrer-policy':'no-referrer'}});}
   if(path.includes('..')||path.includes('\\')||path.includes('\0')||/%[a-f\d]{2}/i.test(path))return json({error:'BAD_PATH'},400);
+  if(reviewPublic){
+   if(path==='/api/billing')return json({ready:false,trialAvailable:false});
+   if(path==='/api/config')return json({revision,reviewPublic:true,signupEnabled:false,basicEnabled:false});
+   if(path.startsWith('/api/')||path.startsWith('/app/')||path==='/app')
+    return json({error:'PUBLIC_REVIEW_ONLY'},403);
+  }
   const commercialHost=commercial&&url.origin===SEARCH_ORIGIN;
+  const authReturnReady=commercialHost||(allowLoopbackOAuth&&url.hostname==='127.0.0.1'&&
+   env.WEB_GOOGLE_AUTH_ENABLED==='true'&&env.WEB_AUTH_RETURN_READY==='true');
   const indexing=commercialHost&&env.WEB_INDEXING_ENABLED==='true';
   const payments=commercialHost&&env.WEB_PAYMENTS_ENABLED==='true';
   const searchPage=SEARCH_ALIASES.get(path)||path;
@@ -55,9 +63,9 @@ export function createGateway({fetcher=fetch,now=()=>Date.now(),revision='local'
     const entries=SEARCH_PAGES.map(page=>'<url><loc>'+SEARCH_ORIGIN+page+'</loc></url>').join('');
     return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+entries+'</urlset>',{headers:{'content-type':'application/xml; charset=utf-8','cache-control':'no-cache'}});
    }
-   if(path==='/api/config')return json({supabaseUrl:env.SUPABASE_URL||PROJECT_URL,publishableKey:env.SUPABASE_PUBLISHABLE_KEY||PUBLISHABLE_KEY,signupEnabled:env.WEB_SIGNUP_ENABLED==='true',basicEnabled:originalReady(env),authReturnReady:commercialHost,googleAuthEnabled:commercialHost,revision});
+   if(path==='/api/config')return json({supabaseUrl:env.SUPABASE_URL||PROJECT_URL,publishableKey:env.SUPABASE_PUBLISHABLE_KEY||PUBLISHABLE_KEY,signupEnabled:env.WEB_SIGNUP_ENABLED==='true',basicEnabled:originalReady(env),authReturnReady,googleAuthEnabled:authReturnReady,revision});
    if(path==='/api/auth/status'&&req.method==='GET'){
-    if(!commercialHost)return json({googleReady:false});
+    if(!authReturnReady)return json({googleReady:false});
     // The provider status is verified against Supabase below; no separate Cloudflare launch flags are required.
     const settings=await backend(env,'/auth/v1/settings');
     return json({googleReady:settings.external?.google===true});

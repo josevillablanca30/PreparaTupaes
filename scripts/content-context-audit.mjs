@@ -51,9 +51,9 @@ export const numericalChecks={
  'Historia:TR-HIS-015':()=>n(50/1.25,' canastas'),
  'Historia:TR-HIS-037':()=>'$250'
 };
-export function auditContentContext(items=dailyCatalog().items){
+export function auditContentContext(items=dailyCatalog().items,texts=dailyCatalog().texts){
  const ctx=vm.createContext({});vm.runInContext(readFileSync(new URL('../daily-visuals.js',import.meta.url),'utf8'),ctx);
- const issues=[],byKey=new Map(items.map(q=>[q.key,q])),texts=dailyCatalog().texts;
+ const issues=[],byKey=new Map(items.map(q=>[q.key,q]));
  const flag=(key,type,detail)=>issues.push({key,type,detail});
  for(const q of items){
   if(!q.question||!Number.isInteger(q.answer)||!Array.isArray(q.options)||q.answer<0||q.answer>=q.options.length)flag(q.key,'structure','Enunciado, opciones o clave inválidos');

@@ -2,7 +2,9 @@ import {test,expect} from '@playwright/test';
 import {dailyCatalog} from '../../scripts/daily-catalog.mjs';
 import {competitionRows} from '../../scripts/competition-catalog.mjs';
 
-test.skip(process.env.CACHASTE_PAES_FORMAT_2027!=='active','El lote requiere un build de revisión con CACHASTE_PAES_FORMAT_2027=active.');
+const mode=process.env.CACHASTE_PAES_FORMAT_2027;
+const contextual=mode==='review';
+test.skip(!['active','review'].includes(mode),'El lote requiere un build de formato PAES.');
 async function enter(page){
  const data=await(await page.request.get('/__qa/session')).json();
  await page.addInitScript(session=>{
@@ -20,14 +22,14 @@ async function enter(page){
  await page.goto('/cuenta.html');
  await expect(page.getByRole('link',{name:'Continuar mi preparación',exact:false})).toBeVisible();
 }
-const catalogue=dailyCatalog({paesFormat:'active'});
+const catalogue=dailyCatalog({paesFormat:contextual?'review':'active'});
 const item=id=>catalogue.items.find(q=>q.key.endsWith(':'+id));
 const specs=[
- ['M1','index.html','PF-M1-13',65,'table'],
- ['M2','m2.html','PF-M2-14',55,'svg[role="img"]'],
+ ['M1','index.html',contextual?'PF-M1-18':'PF-M1-13',65,'table'],
+ ['M2','m2.html',contextual?'PF-M2-18':'PF-M2-14',55,'svg[role="img"]'],
  ['Lectura','reading.html','PF-LEC-19',65,'text=Cuando un dato cambia de escala'],
- ['Ciencias','science.html','PF-SCI-19',80,'table'],
- ['Historia','history.html','PF-HIS-10',65,'.question-sources']
+ ['Ciencias','science.html',contextual?'PF-SCI-31':'PF-SCI-19',80,'table'],
+ ['Historia','history.html',contextual?'PF-HIS-17':'PF-HIS-10',65,'.question-sources']
 ];
 for(const [subject,file,id,count,stimulus] of specs)test('Ensayo completo con formato PAES · '+subject,async({page,request},info)=>{
  await request.post('/__qa/control',{data:{reset:true}});
@@ -53,7 +55,7 @@ for(const [subject,file,id,count,stimulus] of specs)test('Ensayo completo con fo
   if(subject==='Lectura'){
    expect(ids.filter(id=>id.startsWith('PF-LEC')).length).toBe(27);
    expect(ids).not.toContain('LEC-112');
-   expect(ids.slice(index,index+9)).toEqual(Array.from({length:9},(_,i)=>'PF-LEC-'+(19+i)));
+   expect(ids.slice(index,index+9)).toEqual((contextual?['PF-LEC-19','PF-LEC-20','PF-LEC-21','PF-LEC-24','PF-LEC-25','PF-LEC-26','PF-LEC-27','PF-LEC-28','PF-LEC-29']:Array.from({length:9},(_,i)=>'PF-LEC-'+(19+i))));
    const literary=ids.indexOf('PF-LEC-10');
    expect(ids.slice(literary,literary+9)).toEqual(Array.from({length:9},(_,i)=>'PF-LEC-'+(10+i)));
    await page.evaluate(n=>readingExamJump(n),literary);
