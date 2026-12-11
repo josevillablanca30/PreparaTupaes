@@ -1,21 +1,24 @@
 import {expect,test} from '@playwright/test';
 
-test('Las cuatro opciones caben en el primer pantallazo y llevan a su actividad',async({page})=>{
+test('La portada permite empezar en cualquiera de los cuatro momentos PAES',async({page})=>{
  await page.goto('/');
- const paths=page.getByRole('navigation',{name:'Qué puedes hacer en Cachaste'});
- const actions=[
-  ['Oriéntate','¿Qué me gustaría estudiar?','Ir al inicio de ¿Cachaste?'],
-  ['Estudia','Misión: sigue la ola','¿Cachaste?'],
-  ['Repasa','Radar PAES','Volver al inicio'],
-  ['Juega','Duelo de amigos','Volver al inicio']
+ const paths=page.getByRole('navigation',{name:'¿En qué momento estás?'});
+ const moments=[
+  ['Quiero elegir carrera','¿Qué me gustaría estudiar?',/orientacion/],
+  ['Quiero saber qué rendir','Antes de rendir · qué pruebas preparar',/#pruebas$/],
+  ['Estoy preparando la PAES','Misión: sigue la ola',/tutor-interactivo.*#lab-main/],
+  ['Ya rendí la PAES','Después de rendir · compara tus puntajes',/#puntajes$/]
  ];
  await expect(paths.getByRole('link')).toHaveCount(4);
- for(const [label] of actions)await expect(paths.getByRole('link',{name:new RegExp('^'+label)})).toBeInViewport({ratio:1});
+ await expect(paths.getByText('Gratis',{exact:true})).toHaveCount(2);
+ await expect(page.getByRole('heading',{name:'Explora por asignatura'})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
- for(const [label,destination,back] of actions){
-  await paths.getByRole('link',{name:new RegExp('^'+label)}).click();
-  await expect(page.getByRole('heading',{name:destination,exact:true})).toBeVisible();
-  await page.getByRole('link',{name:new RegExp('^'+back.replace(/[?¿]/g,'\\$&'))}).first().click();
-  await expect(page).toHaveURL(/\/$/);
+ for(const [label,heading,url] of moments){
+  const link=paths.getByRole('link',{name:label,exact:true});
+  await expect.poll(()=>link.locator('img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+  await link.click();
+  await expect(page).toHaveURL(url);
+  await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
+  await page.goto('/');
  }
 });

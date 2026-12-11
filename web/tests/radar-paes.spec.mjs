@@ -2,7 +2,7 @@ import {expect,test} from '@playwright/test';
 
 test('Radar PAES lets students compare a table and examine a graph without starting a session',async({page})=>{
  await page.goto('/');
- await page.getByRole('link',{name:/Repasa/i}).click();
+ await page.getByRole('link',{name:'Repaso PAES'}).click();
  await expect(page.getByRole('heading',{name:'Radar PAES'})).toBeVisible();
  await expect(page.getByRole('cell',{name:'20 mL'})).toHaveCount(2);
  await page.getByRole('button',{name:'Agua diaria',exact:true}).click();
