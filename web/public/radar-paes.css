@@ -71,3 +71,4 @@ body{margin:0}
 @keyframes radar-sweep{from{background-position:100% 0}to{background-position:-100% 0}}
 @keyframes signal-in{from{transform:translateY(11px);opacity:.45}to{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.radar-video .radar-card,.radar-video::after{animation:none}}
+.radar-reading p{line-height:1.58;margin:.45rem 0 .8rem}

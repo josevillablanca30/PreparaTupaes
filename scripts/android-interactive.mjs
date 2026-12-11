@@ -1,16 +1,17 @@
-import {copyFile, readFile, writeFile} from 'node:fs/promises';
+import {cp, copyFile, readFile, writeFile} from 'node:fs/promises';
 import {writeRadarData} from './radar-paes.mjs';
 
-const homeLinks=`<nav class="lab-native-links" aria-label="Jugar y practicar">
- <a class="lab-native-radar" href="radar-paes.html">Radar PAES ↗</a>
- <a href="tutor-interactivo.html">Tutor interactivo</a>
- <a href="competencia.html#duelos">Duelo 1v1</a>
- <a href="sala.html">Sala de amigos</a>
+const homeLinks=`<nav class="lab-native-links" aria-label="Tu recorrido PAES">
+ <a class="lab-native-radar" href="orientacion.html">Oriéntate</a>
+ <a href="tutor-interactivo.html">Estudia</a>
+ <a href="radar-paes.html">Repasa</a>
+ <a href="sala.html">Juega</a>
+ <a class="lab-native-scores" href="ruta-paes.html#puntajes">Ya rendí la PAES</a>
 </nav>`;
 
 function localLinks(html){
  const assets={'/app/inicio.html':'inicio.html','/app/competencia.html':'competencia.html'};
- return html.replace(/(href|src)="\/([^"]+)"/g,(_,attribute,reference)=>{
+ return html.replaceAll('href="/"','href="inicio.html"').replace(/(href|src)="\/([^"]+)"/g,(_,attribute,reference)=>{
   const [path,fragment]=reference.split('#');
   const local=assets['/'+path]||path;
   return attribute+'="'+local+(fragment?'#'+fragment:'')+'"';
@@ -18,13 +19,14 @@ function localLinks(html){
 }
 
 export async function installInteractiveAndroid(){
- for(const file of ['tutor-interactivo.css','tutor-interactivo.js','sala.css','sala-app.js','sala-native.js','radar-paes.css','radar-paes.js']){
+ for(const file of ['tutor-interactivo.css','tutor-interactivo.js','sala.css','sala-app.js','sala-native.js','radar-paes.css','radar-paes.js','orientacion.css','orientacion.js','orientacion-data.js','orientacion-nacional.js','orientacion-admision-2027.json','ruta-paes.js','ruta-paes-logic.js']){
   await copyFile('web/public/'+file,'dist/'+file);
  }
+ await cp('web/public/orientacion-sies','dist/orientacion-sies',{recursive:true});
  await copyFile('web/public/assets/landing-cat-rank-cutout.png','dist/assets/landing-cat-rank-cutout.png');
  await writeRadarData('dist');
  await copyFile('dist/daily-visuals.js','dist/sala-visuals.js');
- for(const page of ['tutor-interactivo.html','sala.html','radar-paes.html']){
+ for(const page of ['tutor-interactivo.html','sala.html','radar-paes.html','orientacion.html','ruta-paes.html']){
   let html=localLinks(await readFile('web/public/'+page,'utf8'));
   if(page==='sala.html')html=html.replace('<script src="sala-app.js"', '<script src="competition-config.js"></script><script src="competition-client.js"></script><script src="sala-native.js"></script><script src="sala-app.js"');
   if(page==='radar-paes.html')html=html.replaceAll('href="./"','href="inicio.html"')

@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
     private boolean isApplicationPage(String url) {
         if (url == null) return false;
         String path = url.split("[?#]", 2)[0];
-        return (getPackageName().equals("cl.preparatupaes.app.sciencebeta") && path.equals(ASSETS + "beta-vs.html")) || path.equals(COMPETITION) || path.equals(SUBSCRIPTION) || path.equals(ASSETS + "radar-paes.html") || path.equals(ASSETS + "tutor-interactivo.html") || path.equals(ASSETS + "sala.html") || path.equals(HOME) || path.equals(LEGACY_HOME) || path.matches(java.util.regex.Pattern.quote(ASSETS)+"(index|science|reading|m2|history|privacidad|condiciones|eliminar-cuenta)\\.html") || path.equals("file:///android_asset/index.html")
+        return (getPackageName().equals("cl.preparatupaes.app.sciencebeta") && path.equals(ASSETS + "beta-vs.html")) || path.equals(COMPETITION) || path.equals(SUBSCRIPTION) || path.equals(ASSETS + "radar-paes.html") || path.equals(ASSETS + "tutor-interactivo.html") || path.equals(ASSETS + "sala.html") || path.equals(HOME) || path.equals(LEGACY_HOME) || path.matches(java.util.regex.Pattern.quote(ASSETS)+"(index|science|reading|m2|history|orientacion|ruta-paes|privacidad|condiciones|eliminar-cuenta)\\.html") || path.equals("file:///android_asset/index.html")
             || path.equals("file:///android_asset/science.html")
             || path.equals("file:///android_asset/reading.html")
             || path.equals("file:///android_asset/m2.html")
@@ -107,7 +107,15 @@ public class MainActivity extends Activity {
                     && "s256".equals(request.getUrl().getQueryParameter("code_challenge_method"));
                 boolean legal="cachaste-privacidad.jose-villablanca-hor.chatgpt.site".equals(host)
                     && ("/privacidad".equals(request.getUrl().getPath())||"/eliminar-cuenta".equals(request.getUrl().getPath()));
-                if ((legal||oauth) && "https".equals(request.getUrl().getScheme())) {
+                String currentPage = view.getUrl();
+                String currentPath = currentPage == null ? "" : currentPage.split("[?#]", 2)[0];
+                boolean orientationSource = (currentPath.equals(ASSETS + "orientacion.html")
+                    || currentPath.equals(ASSETS + "ruta-paes.html")) && (
+                       "acceso.mineduc.cl".equals(host) || "www.mifuturo.cl".equals(host)
+                    || "www.upla.cl".equals(host) || "pedagogia.pucv.cl".equals(host)
+                    || "www.pucv.cl".equals(host) || "admision.uv.cl".equals(host)
+                    || "usm.cl".equals(host) || "admision.usm.cl".equals(host));
+                if ((legal||oauth||orientationSource) && "https".equals(request.getUrl().getScheme())) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
                     catch (android.content.ActivityNotFoundException ignored) { }
                 }

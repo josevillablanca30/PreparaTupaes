@@ -7,6 +7,12 @@ const query = new URLSearchParams(location.search);
 const capture = query.get('vista') === 'video';
 const current = cards.find(card => card.key === query.get('materia')) || cards[0];
 page.classList.toggle('radar-video',capture);
+const route=query.get('ruta');
+if(!capture&&/^\d{5}$/.test(route||'')){
+ const link=document.querySelector('.radar-back');
+ link.href='./ruta-paes.html?codigo='+route;
+ link.textContent='Volver a mi ruta PAES';
+}
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 
 function table(headers,rows) {
@@ -85,6 +91,7 @@ function show(card) {
   (isGraph?'<span class="radar-axis-title" aria-hidden="true">'+escape(visual.yTitle)+'</span><canvas role="img" aria-label="Gráfico de altura contra tiempo. Los datos están disponibles en la tabla."></canvas>'+
    (capture?'':'<div class="radar-graph-tools"><label>Explorar el tiempo <input type="range" min="0" max="'+(visual.labels.length-1)+'" value="0" aria-valuetext="'+escape(visual.labels[0])+' s · '+escape(visual.values[0])+' cm"></label><output>'+escape(visual.labels[0])+' s · '+escape(visual.values[0])+' cm</output></div>'+
     '<details><summary>Ver datos del gráfico</summary>'+table(['Tiempo (s)','Altura (cm)'],visual.labels.map((label,i)=>[label,visual.values[i]]))+'</details>'):
+   visual.type==='text'?'<div class="radar-reading">'+visual.paragraphs.map(p=>'<p>'+escape(p)+'</p>').join('')+'</div>':
    '<div class="radar-table">'+table(visual.headers,visual.rows)+'</div>'+
     (capture?'':'<div class="radar-columns" role="group" aria-label="Resaltar una columna">'+columnControls+'</div>'))+
   '</figure><h2 id="radar-question">'+escape(card.question)+'</h2>'+
