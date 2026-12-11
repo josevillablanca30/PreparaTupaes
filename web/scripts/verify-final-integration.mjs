@@ -14,7 +14,8 @@ for (const file of ['index.html','web.css','assets/landing-cat-rank-cutout.png']
   if (file === 'index.html') {
     const html = bytes.toString();
     assert.match(html, /name="robots" content="noindex,nofollow"/);
-    assert.match(html, /La contratación todavía no está habilitada/);
+    assert.match(html, /href="\/cuenta\.html\?crear=1"/);
+    assert.match(html, /href="\/tutor-interactivo\.html\?materia=m2#lab-main"/);
     assert.match(html, /src="\/assets\/landing-cat-rank-cutout\.png"/);
     for (const legal of ['privacidad','condiciones','eliminar-cuenta']) {
       assert.ok(html.includes('href="/' + legal + '.html"'), legal);
@@ -24,6 +25,7 @@ for (const file of ['index.html','web.css','assets/landing-cat-rank-cutout.png']
   }
   console.log(file, createHash('sha256').update(bytes).digest('hex'));
 }
+assert.match(await readFile('web/dist/account.js', 'utf8'), /opening-note/);
 
 for (const [file, title] of [
   ['privacidad', 'Política de privacidad'],
