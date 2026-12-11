@@ -46,8 +46,10 @@ test('El catálogo nacional busca por nombre, filtra por región y compara ofert
  await expect(page.getByRole('heading',{name:/10[.\s]?038 ofertas/})).toBeVisible();
  await page.getByLabel('Busca por carrera, institución o comuna').fill('enfermería');
  await page.getByLabel('Región',{exact:true}).selectOption('Biobío');
+ await page.getByText('Más filtros',{exact:true}).click();
  await page.getByLabel('Institución',{exact:true}).selectOption('Universidades');
  await page.getByRole('button',{name:'Buscar programas'}).click();
+ await expect(page.getByRole('list',{name:'Filtros aplicados'})).toContainText('Universidades');
  const cards=page.locator('.voc-programs article');
  await expect(cards.first()).toContainText('Biobío');
  await expect(cards.first()).toContainText('ENFERMER');
