@@ -42,7 +42,15 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
-          const config=await fetch('https://sitecacho.cl/api/config',{cache:'no-store'}).then(r=>r.json());
+          // Pages can briefly serve the previous revision while the new deploy propagates.
+          let config;
+          for(let attempt=0;attempt<12;attempt++){
+            const response=await fetch('https://sitecacho.cl/api/config',{cache:'no-store',signal:AbortSignal.timeout(5000)}).catch(()=>null);
+            if(response?.ok)config=await response.json().catch(()=>null);
+            if(config?.revision===process.env.REVIEWED_RELEASE_SHA)break;
+            await new Promise(resolve=>setTimeout(resolve,3000));
+          }
+          assert.ok(config,'No se pudo leer la configuración publicada');
           assert.equal(config.revision,process.env.REVIEWED_RELEASE_SHA);
           assert.equal(config.basicEnabled,true);
           const js=await fetch('https://sitecacho.cl/account.js',{cache:'no-store'}).then(r=>r.text());
