@@ -1,0 +1,54 @@
+name: Cachaste · Piloto de orientación
+on:
+  push:
+    branches: [codex/orientacion-carreras]
+permissions:
+  contents: read
+concurrency:
+  group: cachaste-orientacion-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    if: github.repository == 'josevillablanca30/PreparaTupaes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_ACCOUNT_ID: cfe4b77c0c39bb056306d16133a93642
+      CACHASTE_PAES_FORMAT_2027: review
+      CACHASTE_PUBLIC_REVIEW: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node web/scripts/build.mjs
+      - name: Publicar el piloto en revisión
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test "$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/cachaste-sitecacho" | jq -r '.result.production_branch')" = production-requires-owner-approval
+          npx --yes wrangler@4.45.0 pages deploy web/dist --project-name=cachaste-sitecacho --branch=orientacion-carreras --commit-hash="$GITHUB_SHA" --commit-dirty=false
+      - name: Verificar el piloto publicado
+        run: |
+          set -euo pipefail
+          site=https://orientacion-carreras.cachaste-sitecacho.pages.dev
+          ready=false
+          for attempt in $(seq 1 12); do
+            if curl -fsS --max-time 7 "$site/api/config" | jq -e --arg sha "$GITHUB_SHA" '.revision==$sha and .reviewPublic and .signupEnabled==false'; then
+              ready=true
+              break
+            fi
+            sleep 5
+          done
+          test "$ready" = true
+          curl -fsSL "$site/orientacion.html" -o /tmp/cachaste-orientacion.html
+          grep -Fq '¿Qué me gustaría' /tmp/cachaste-orientacion.html
+          curl -fsSL "$site/orientacion-data.js" -o /tmp/cachaste-orientacion-data.js
+          grep -Fq 'upla-basica' /tmp/cachaste-orientacion-data.js
