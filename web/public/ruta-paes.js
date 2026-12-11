@@ -56,7 +56,8 @@ async function initialize(){
    <div id="ruta-results" tabindex="-1" aria-live="polite"></div>
    <p><a href="https://acceso.mineduc.cl/postulacioncentralizada/" target="_blank" rel="noopener noreferrer">Consultar postulación oficial ↗</a></p>
   </section>`:'<section id="puntajes" class="voc-panel"><h2>Después de rendir · compara tus puntajes</h2><p>Busca una carrera y abre «Pruebas y puntajes» para usar el simulador. Guarda varias opciones si quieres comparar sedes.</p><div class="voc-actions"><a class="voc-primary" href="./orientacion.html?vista=chile">Buscar carreras para comparar</a></div></section>'}`;
- if(location.hash==='#puntajes')requestAnimationFrame(()=>document.getElementById('puntajes')?.scrollIntoView());
+ const section=location.hash.slice(1);
+ if(['pruebas','puntajes'].includes(section))requestAnimationFrame(()=>document.getElementById(section)?.scrollIntoView());
  if(!applicable.length)return;
  const form=root.querySelector('#ruta-score');
  form.addEventListener('submit',event=>{

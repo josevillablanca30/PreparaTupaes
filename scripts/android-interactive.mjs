@@ -1,4 +1,4 @@
-import {cp, copyFile, readFile, writeFile} from 'node:fs/promises';
+import {cp, copyFile, readFile, readdir, writeFile} from 'node:fs/promises';
 import {writeRadarData} from './radar-paes.mjs';
 
 const homeLinks=`<nav class="lab-native-links" aria-label="Tu recorrido PAES">
@@ -24,6 +24,10 @@ export async function installInteractiveAndroid(){
  }
  await cp('web/public/orientacion-sies','dist/orientacion-sies',{recursive:true});
  await copyFile('web/public/assets/landing-cat-rank-cutout.png','dist/assets/landing-cat-rank-cutout.png');
+ const routeAssets=(await readdir('web/public/assets')).filter(name=>/^ruta-[a-z]+\.webp$/.test(name));
+ for(const name of routeAssets)await copyFile('web/public/assets/'+name,'dist/assets/'+name);
+ await copyFile('web/public/android-journey.css','dist/android-journey.css');
+ const journey=localLinks(await readFile('web/public/android-journey.html','utf8'));
  await writeRadarData('dist');
  await copyFile('dist/daily-visuals.js','dist/sala-visuals.js');
  for(const page of ['tutor-interactivo.html','sala.html','radar-paes.html','orientacion.html','ruta-paes.html']){
@@ -37,8 +41,10 @@ export async function installInteractiveAndroid(){
   const path='dist/'+page,src=await readFile(path,'utf8');
   let html=src.replace('</head>','<link rel="stylesheet" href="tutor-interactivo.css"></head>');
   if(page==='inicio.html')html=html.replace('<script src="daily-app.js">','<script src="tutor-interactivo.js"></script><script src="daily-app.js">');
-  html=html.replace(/<body\b[^>]*>/,m=>m+homeLinks);
-  if(html===src||!html.includes(homeLinks))throw Error('REVIEW_ANDROID_MODE_NAVIGATION');
+  const navigation=page==='inicio.html'?journey:homeLinks;
+  if(page==='inicio.html')html=html.replace('</head>','<link rel="stylesheet" href="android-journey.css"></head>');
+  html=html.replace(/<body\b[^>]*>/,m=>m+navigation);
+  if(html===src||!html.includes(navigation))throw Error('REVIEW_ANDROID_MODE_NAVIGATION');
   await writeFile(path,html);
  }
  const daily='dist/daily-app.js',body=await readFile(daily,'utf8'),anchor='function tutor(q){';

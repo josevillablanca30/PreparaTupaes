@@ -56,7 +56,7 @@ function cost(amount,units){
  if(units==='Monto en UF')return decimals.format(amount)+' UF';
  return neutral;
 }
-const choice=(label,name,list,current)=>`<div><label for="voc-national-${name}">${label}</label><select id="voc-national-${name}" name="${name}"><option value="">Todas</option>${list.map(item=>`<option value="${escape(item)}" ${item===current?'selected':''}>${escape(item)}</option>`).join('')}</select></div>`;
+const choice=(label,name,list,current,all="Todas")=>`<div><label for="voc-national-${name}">${label}</label><select id="voc-national-${name}" name="${name}"><option value="">${all}</option>${list.map(item=>`<option value="${escape(item)}" ${item===current?'selected':''}>${escape(item)}</option>`).join('')}</select></div>`;
 
 export function nationalCard(row,{selected=null,saved}){
  const active=saved.has(row.id);
@@ -88,20 +88,30 @@ export function nationalView(catalog,filters,profile,offset,selected,saved){
  const matches=matchingRows(catalog,filters,profile);
  const compared=[...selected].map(id=>catalog.byId.get(id)).filter(Boolean);
  const areas=topAreas(profile);
+ const advanced=[filters.type,filters.area,filters.affinity?'Afines a mi perfil':''].filter(Boolean);
+ const active=[filters.search,filters.region,...advanced].filter(Boolean);
  const count=n=>n.toLocaleString('es-CL');
  const pageSize=12;
  return `<section class="voc-panel">
   <h2 tabindex="-1">Explora carreras en todo Chile</h2>
   <p>${count(catalog.meta.offers)} ofertas de pregrado en ${catalog.meta.regions.length} regiones. Incluye universidades, IP, CFT y otras instituciones de la base oficial.</p>
-  <form id="voc-national-form">
-   <label for="voc-national-search">Busca por carrera, institución o comuna</label>
-   <input type="search" name="search" id="voc-national-search" value="${escape(filters.search)}" maxlength="100" placeholder="Ej. Enfermería, DUOC o Valdivia">
-   <div class="voc-controls">${choice('Región','region',catalog.meta.regions,filters.region)}${choice('Institución','type',catalog.meta.types,filters.type)}${choice('Área','area',catalog.meta.areas,filters.area)}</div>
-   ${areas.length?`<label class="voc-compare"><input type="checkbox" name="affinity" ${filters.affinity?'checked':''}> Mostrar áreas afines a mi perfil</label><p class="voc-note">${areas.map(escape).join(' · ')}</p>`:''}
-   <div class="voc-actions"><button class="voc-primary" type="submit">Buscar programas</button><button type="button" data-task="national-reset">Limpiar filtros</button></div>
+  <form id="voc-national-form" class="voc-search">
+   <div class="voc-search-main">
+    <div><label for="voc-national-search">Busca por carrera, institución o comuna</label>
+    <input type="search" name="search" id="voc-national-search" value="${escape(filters.search)}" maxlength="100" placeholder="Ej. Enfermería, Duoc o Valdivia"></div>
+    ${choice('Región','region',catalog.meta.regions,filters.region,'Todo Chile')}
+    <button class="voc-primary" type="submit">Buscar programas</button>
+   </div>
+   <details class="voc-search-more">
+    <summary>Más filtros${advanced.length?' · '+advanced.length+' activos':''}</summary>
+    <div class="voc-controls">${choice('Institución','type',catalog.meta.types,filters.type,'Todas las instituciones')}${choice('Área','area',catalog.meta.areas,filters.area,'Todas las áreas')}</div>
+    ${areas.length?`<label class="voc-compare"><input type="checkbox" name="affinity" ${filters.affinity?'checked':''}> Mostrar áreas afines a mi perfil</label><p class="voc-note">${areas.map(escape).join(' · ')}</p>`:''}
+    <button class="voc-primary" type="submit">Aplicar filtros</button>
+   </details>
+   ${active.length?`<div class="voc-search-active"><ul aria-label="Filtros aplicados">${active.map(item=>`<li>${escape(item)}</li>`).join('')}</ul><button type="button" data-task="national-reset">Limpiar filtros</button></div>`:''}
   </form>
   <p class="voc-note">Oferta y valores informados para 2026. Revisa la convocatoria vigente de cada institución. <a href="${catalog.meta.source}" target="_blank" rel="noopener noreferrer">Fuente SIES / Mi Futuro ↗</a></p>
-  <section id="voc-national-compare" aria-label="Comparación nacional">
+  <section tabindex="-1" id="voc-national-compare" aria-label="Comparación nacional">
    ${compared.length===2?comparison(compared):''}
    ${compared.length?`<p class="voc-note">${compared.length} de 2 seleccionados. <button type="button" data-task="national-clear">Quitar selección</button></p>`:''}
   </section>
