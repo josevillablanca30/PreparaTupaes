@@ -52,7 +52,7 @@ const recoveryDocument=await readFile(path.join(out,'recuperar.html'),'utf8'),re
 if(!recoveryBody)throw Error('RECOVERY_DOCUMENT_REQUIRED');
 const landingPath=path.join(out,'index.html');
 let landing=await readFile(landingPath,'utf8');
-if(reviewPublic)landing=landing.replace('<main id="contenido">','<main id="contenido"><p class="paes-access-note" role="status">Vista de revisión. Puedes explorar Radar y el tutor. Las cuentas, partidas y compras se prueban en un entorno aislado.</p>');
+if(reviewPublic)landing=landing.replace('<main id="contenido">','<main id="contenido"><p class="paes-access-note" role="status">Vista de revisión. Puedes probar orientación, tutor y repaso. Las cuentas, partidas y compras se prueban por separado.</p>');
 landing=landing.replace('<script src="/landing.js" defer></script>','').replace('<meta charset="utf-8">','<meta charset="utf-8"><meta name="referrer" content="no-referrer"><script src="/landing.js"></script>').replace('</head>','<link rel="stylesheet" href="/recovery.css"></head>').replace('</body>','<template id="recovery-page-template">'+recoveryBody+'</template></body>');
 await writeFile(landingPath,landing);
 for(const file of await readdir(path.join(out,'icons')))if(file.endsWith('.base64')){await writeFile(path.join(out,'icons',file.slice(0,-7)),Buffer.from(await readFile(path.join(out,'icons',file),'utf8'),'base64'));await rm(path.join(out,'icons',file));}

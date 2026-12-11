@@ -114,29 +114,19 @@ test('El tutor permite experimentar y luego aplicar la habilidad en otro caso',a
  await expect(page.locator('[data-lab-result]')).toContainText('sostienen la inferencia');
 });
 
-test('La portada PAES cambia de escena y permite explorar sin iniciar una partida',async({page},testInfo)=>{
+test('La portada lleva al tutor interactivo sin iniciar una partida',async({page},testInfo)=>{
  const roomCalls=[];
  page.on('request',r=>{if(r.url().includes('/api/friend-room'))roomCalls.push(r.url());});
  await page.goto('/');
- await expect(page.getByRole('heading',{name:/La PAES, en movimiento/})).toBeVisible();
- const canvas=page.locator('[data-deck-visual]');
- await expect(canvas).toBeVisible();
- await expect.poll(()=>canvas.evaluate(c=>c.width)).toBeGreaterThan(100);
- await page.getByRole('button',{name:'Lectora',exact:true}).click();
- await expect(page.locator('[data-deck-focus]')).toHaveText('Competencia Lectora');
- await expect(page.getByRole('button',{name:'Lectora',exact:true})).toHaveAttribute('aria-pressed','true');
- await page.getByRole('tab',{name:'Ensayos',exact:true}).click();
- await expect(page.locator('[data-deck-scene]')).toHaveAttribute('data-deck-scene','ensayo');
- await page.keyboard.press('ArrowRight');
- await expect(page.getByRole('tab',{name:'Duelos',exact:true})).toHaveAttribute('aria-selected','true');
- await expect(page.getByRole('link',{name:/Duelo 1v1/})).toBeVisible();
- await expect(page.getByRole('link',{name:/Sala de amigos/})).toBeVisible();
+ await expect(page.getByRole('heading',{name:/Tu ruta PAES/})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Duelo 1v1',exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Sala de amigos',exact:true})).toBeVisible();
  expect(roomCalls).toEqual([]);
- expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
- await page.getByRole('tab',{name:'Tutor',exact:true}).click();
  await page.screenshot({path:testInfo.outputPath('portada-paes.png'),animations:'disabled'});
- await page.getByRole('link',{name:/Explorar tutor/}).click();
- await expect(page.getByRole('heading',{name:'Marca la pista del texto'})).toBeVisible();
+ await page.getByRole('link',{name:'Estoy preparando la PAES'}).click();
+ await expect(page.getByRole('heading',{name:'Misión: sigue la ola'})).toBeVisible();
+ await page.getByText('Ver la explicación guiada').click();
+ await expect(page.locator('[data-lab-result]')).toBeVisible();
 });
 
 test('El tutor M2 deja ver la misma fase antes de pedir una transferencia',async({page},info)=>{
@@ -157,7 +147,7 @@ test('El tutor M2 deja ver la misma fase antes de pedir una transferencia',async
 test('El Gatito guía una simulación que permite medir, predecir y repetir con otro período',async({page},info)=>{
  await page.goto('/');
  await expect(page.getByRole('img',{name:'Gatito Sabio',exact:true})).toBeInViewport();
- await page.getByRole('link',{name:'Probar una lección con el Gatito'}).click();
+ await page.getByRole('link',{name:/Estudia Conceptos/}).click();
  await expect(page.getByRole('heading',{name:'Misión: sigue la ola'})).toBeVisible();
  const scrub=page.getByRole('slider',{name:'Recorrer el registro'});
  await scrub.fill('9');

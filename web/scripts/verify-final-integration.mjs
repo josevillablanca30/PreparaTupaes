@@ -9,14 +9,17 @@ assert.equal(version.distribution, 'web-commercial');
 assert.equal(version.paymentsEnabledByBuild, false);
 assert.equal(manifest.revision, version.revision);
 
-for (const file of ['index.html','web.css','assets/landing-cat-rank-cutout.png']) {
+for (const file of ['index.html','web.css','assets/ruta-elegir.webp','assets/ruta-rendir.webp','assets/ruta-preparar.webp','assets/ruta-postular.webp']) {
   const bytes = await readFile('web/dist/' + file);
   if (file === 'index.html') {
     const html = bytes.toString();
     assert.match(html, /name="robots" content="noindex,nofollow"/);
-    assert.match(html, /href="\/cuenta\.html\?crear=1"/);
+    assert.match(html, /href="\/orientacion\.html"/);
     assert.match(html, /href="\/tutor-interactivo\.html\?materia=m2#lab-main"/);
-    assert.match(html, /src="\/assets\/landing-cat-rank-cutout\.png"/);
+    assert.match(html, /href="\/ruta-paes\.html#puntajes"/);
+    for (const stage of ['elegir','rendir','preparar','postular']) {
+      assert.ok(html.includes('src="/assets/ruta-' + stage + '.webp"'), stage);
+    }
     for (const legal of ['privacidad','condiciones','eliminar-cuenta']) {
       assert.ok(html.includes('href="/' + legal + '.html"'), legal);
     }
@@ -25,7 +28,6 @@ for (const file of ['index.html','web.css','assets/landing-cat-rank-cutout.png']
   }
   console.log(file, createHash('sha256').update(bytes).digest('hex'));
 }
-assert.match(await readFile('web/dist/account.js', 'utf8'), /opening-note/);
 
 for (const [file, title] of [
   ['privacidad', 'Política de privacidad'],

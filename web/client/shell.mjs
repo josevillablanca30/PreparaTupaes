@@ -23,11 +23,12 @@ if(typeof window!=='undefined'&&location.pathname.startsWith('/app/')&&!window.C
  const labels={saved:'Guardado en tu cuenta',pending:'Guardado aquí · por sincronizar',conflict:'Hay dos sesiones guardadas',expired:window.CachasteWebBootstrap?.tier==='basica'?'Progreso guardado en tu cuenta':'Renueva tu acceso',reload:'Progreso combinado · vuelve a abrir'};
  const duelLink=bar.querySelector('.web-duels-link');
  if(location.pathname==='/app/competencia.html'||location.pathname==='/app/inicio.html'){
-  const entry=document.createElement('div');
+  const entry=document.createElement('nav');
+  entry.setAttribute('aria-label','Qué quieres hacer hoy');
   entry.className='web-mode-links';
   entry.innerHTML=location.pathname==='/app/competencia.html'
    ?'<a href="/sala.html">Duelo de amigos</a>'
-   :'<a href="/tutor-interactivo.html">Tutor interactivo</a><a href="/sala.html">Duelo de amigos</a>';
+   :'<a href="/orientacion.html">Oriéntate</a><a href="/tutor-interactivo.html">Estudia</a><a href="/radar-paes.html">Repasa</a><a href="/sala.html">Juega</a>';
   bar.after(entry);
  }
  if(location.pathname==='/app/competencia.html')duelLink.setAttribute('aria-current','page');
