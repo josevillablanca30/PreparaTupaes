@@ -1,3 +1,4 @@
+import {loadNational,nationalView,nationalCard,topAreas} from './orientacion-nacional.js';
 import {axes,careers,programs,priorities,officialOffer,profileFrom,careerMatches} from './orientacion-data.js';
 
 const panel=document.querySelector('#voc-panel');
@@ -12,11 +13,24 @@ const scale={
 let view='test',step=-1,profile=null,careerId=careers[0].id,priority='';
 let selected=new Set();
 let saved=readSaved();
+let national=null,nationalStatus='idle',offset=0;
+const nationalSelected=new Set();
+const emptyFilters=()=>({search:'',region:'',type:'',area:'',affinity:false});
+let filters=emptyFilters();
+
+async function openNational() {
+ if(nationalStatus==='loading'||national)return;
+ nationalStatus='loading';
+ render();
+ try { national=await loadNational();nationalStatus='ready'; }
+ catch { nationalStatus='error'; }
+ if(view==='national'||view==='saved')render({focus:true});
+}
 
 function readSaved(){
  try {
   const ids=JSON.parse(localStorage.getItem(key)||'[]');
-  return new Set(Array.isArray(ids)?ids.filter(id=>programs.some(program=>program.id===id)):[]);
+  return new Set(Array.isArray(ids)?ids.filter(id=>typeof id==='string'&&(/^sies-I[0-9A-Z]+$/.test(id)||programs.some(program=>program.id===id))):[]);
  } catch { return new Set(); }
 }
 
@@ -28,17 +42,29 @@ function render({focus=false}={}){
  tabs.forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.view===view)));
  if(view==='test')panel.innerHTML=step<0?intro():step===axes.length?results():questions(axes[step]);
  if(view==='explore')panel.innerHTML=explore();
+ if(view==='national')panel.innerHTML=national?nationalView(national,filters,profile,offset,nationalSelected,saved):loading();
  if(view==='saved')panel.innerHTML=savedView();
  if(focus)focusHeading();
+}
+
+function navigate(destination) {
+ view=destination;
+ render({focus:true});
+ if(view==='national'||(view==='saved'&&[...saved].some(id=>id.startsWith('sies-'))))void openNational();
+}
+
+function loading(){
+ return `<section class="voc-panel">${heading('Explora carreras en todo Chile')}
+  ${nationalStatus==='error'?'<p>El catálogo no respondió. Puedes volver a cargarlo.</p><button type="button" data-task="national-retry">Cargar el catálogo</button>':'<p role="status">Cargando la oferta nacional…</p>'}</section>`;
 }
 
 const heading=(title)=>'<h2 tabindex="-1">'+title+'</h2>';
 
 function intro(){
  return `<section class="voc-panel voc-start">${heading('Descubre por dónde partir')}
-  <p>Responde 24 afirmaciones cortas sobre actividades que te interesan y habilidades que sientes que ya tienes. El resultado es una guía para explorar.</p>
+  <p>Responde 36 afirmaciones cortas sobre actividades que te interesan y habilidades que sientes que ya tienes. El resultado es una guía para explorar.</p>
   <p class="voc-note">Tus respuestas quedan en esta pestaña. Puedes explorar las carreras sin hacer el cuestionario.</p>
-  <div class="voc-actions"><button class="voc-primary" data-task="next">Empezar test</button><button data-task="browse">Explorar carreras</button></div>
+  <div class="voc-actions"><button class="voc-primary" data-task="next">Empezar test</button><button data-task="national-browse">Buscar en todo Chile</button></div>
  </section>`;
 }
 
@@ -63,10 +89,11 @@ function results(){
  return `<section class="voc-panel">${heading('Tu perfil para explorar')}
   <p>La afinidad combina lo que te interesa y lo que sientes que ya puedes hacer. Tus respuestas pueden cambiar con la experiencia.</p>
   ${low||undifferentiated?'<p class="voc-note">Tus respuestas dejan un perfil abierto. Revisa las actividades de cada carrera para descubrir qué te da curiosidad probar.</p>':''}
-  <details class="voc-details"><summary>Ver las seis áreas de mi perfil</summary>
+  <details class="voc-details"><summary>Ver las nueve áreas de mi perfil</summary>
    <dl class="voc-profile">${profile.map(axis=>`<div><dt>${axis.label}</dt><dd>Interés: ${level(axis.interest)} · Habilidad percibida: ${level(axis.skill)}</dd></div>`).join('')}</dl>
    <p class="voc-note">Para sugerir carreras, el interés pesa 60 % y la habilidad percibida 40 %. Es un criterio de orientación, sin validez psicométrica ni relación con tu puntaje PAES.</p>
   </details>
+  <div class="voc-actions"><button class="voc-primary" data-task="national-match">Buscar opciones afines en Chile</button></div>
   <div class="voc-matches">${matches.map((career,index)=>`<article><h3>${career.name}</h3>
    ${!low&&!undifferentiated&&index<3?`<p class="voc-reason">${career.score>=3.25?'Afinidad alta':career.score>=2.25?'Para explorar': 'Área de interés'} · ${career.main.label}</p>`:''}
    <p>${career.activity}</p><button data-career="${career.id}">Ver dónde estudiarla</button></article>`).join('')}</div>
@@ -80,6 +107,7 @@ function explore(){
   .sort((a,b)=>Number(Boolean(priority&&b.preferences.includes(priority)))-Number(Boolean(priority&&a.preferences.includes(priority))));
  const comparing=short.filter(program=>selected.has(program.id));
  return `<section class="voc-panel">${heading('Compara los programas')}
+  <p>Estas fichas incluyen una revisión de mallas en Valparaíso. <button type="button" data-task="national-browse">Buscar en todo Chile</button></p>
   <p>El enfoque de cada ficha se basa en lo que la universidad publica en su malla o perfil de egreso.</p>
   <div class="voc-controls"><div><label for="voc-career">Carrera</label><select id="voc-career">${careers.map(item=>`<option value="${item.id}" ${item.id===careerId?'selected':''}>${item.name}</option>`).join('')}</select></div>
   <div><label for="voc-priority">¿Qué valoras al elegir?</label><select id="voc-priority">${Object.entries(priorities).map(([id,label])=>`<option value="${id}" ${id===priority?'selected':''}>${label}</option>`).join('')}</select></div></div>
@@ -118,15 +146,17 @@ function compare(items){
 
 function savedView(){
  const list=programs.filter(p=>saved.has(p.id));
+ const nationalSaved=[...saved].filter(id=>id.startsWith('sies-'));
  return `<section class="voc-panel">${heading('Mi lista para postular')}
   <p class="voc-note">La lista se guarda en este navegador.</p>
-  ${list.length?list.map(p=>`<section class="voc-saved"><h3>${careers.find(c=>c.id===p.career).name}</h3>${card(p)}</section>`).join(''):'<p>Guarda un programa desde Carreras para volver a su malla y requisitos.</p>'}
+  ${nationalSaved.length&&national?'<div class="voc-programs">'+nationalSaved.map(id=>national.byId.get(id)).filter(Boolean).map(row=>nationalCard(row,{saved})).join('')+'</div>':nationalSaved.length?'<p>Tu lista nacional se está cargando.</p>':''}
+  ${list.length?list.map(p=>`<section class="voc-saved"><h3>${careers.find(c=>c.id===p.career).name}</h3>${card(p)}</section>`).join(''):!nationalSaved.length?'<p>Guarda un programa desde Mallas o Todo Chile para volver a sus requisitos.</p>':''}
   <h3>Antes de postular</h3><ul><li>Revisa la malla, sede y el tipo de prácticas que ofrece.</li><li>Confirma arancel, beneficios y requisitos de admisión para tu proceso.</li><li>Anota las pruebas PAES y ponderaciones de tus opciones.</li></ul>
   <div class="voc-actions"><a href="/radar-paes.html">Practicar preguntas PAES</a><a href="https://acceso.mineduc.cl/">Ir a Acceso Mineduc ↗</a></div>
  </section>`;
 }
 
-tabs.forEach(tab=>tab.addEventListener('click',()=>{view=tab.dataset.view;render({focus:true});}));
+tabs.forEach(tab=>tab.addEventListener('click',()=>navigate(tab.dataset.view)));
 panel.addEventListener('change',event=>{
  const input=event.target;
  if(input.closest('#voc-form'))answers[input.name]=Number(input.value);
@@ -135,6 +165,14 @@ panel.addEventListener('change',event=>{
   else priority=input.value;
   render();
   document.getElementById(input.id)?.focus();
+ }
+ if(input.matches('[data-national-compare]')){
+  if(input.checked&&nationalSelected.size>=2){input.checked=false;announce.textContent='Quita una selección para comparar otro programa.';return;}
+  if(input.checked)nationalSelected.add(input.value);
+  else nationalSelected.delete(input.value);
+  render();
+  panel.querySelector(`[data-national-compare][value="${input.value}"]`)?.focus();
+  if(nationalSelected.size===2)announce.textContent='Comparación disponible antes de los resultados.';
  }
  if(input.matches('[data-compare]')){
   if(input.checked)selected.add(input.value);
@@ -145,6 +183,15 @@ panel.addEventListener('change',event=>{
  }
 });
 panel.addEventListener('submit',event=>{
+ if(event.target.id==='voc-national-form'){
+  event.preventDefault();
+  const data=new FormData(event.target);
+  filters={search:data.get('search')||'',region:data.get('region'),type:data.get('type'),area:data.get('area'),affinity:data.has('affinity')};
+  offset=0;
+  render();
+  panel.querySelector('#voc-national-results')?.focus();
+  return;
+ }
  if(event.target.id!=='voc-form')return;
  event.preventDefault();
  for(const [name,value] of new FormData(event.target))answers[name]=Number(value);
@@ -158,7 +205,12 @@ panel.addEventListener('click',event=>{
  if(button.dataset.task==='next'){step++;render({focus:true});}
  if(button.dataset.task==='back'){step--;render({focus:true});}
  if(button.dataset.task==='restart'){step=0;render({focus:true});}
- if(button.dataset.task==='browse'){view='explore';render({focus:true});}
+ if(button.dataset.task==='national-browse')navigate('national');
+ if(button.dataset.task==='national-retry')void openNational();
+ if(button.dataset.task==='national-match'){filters={...emptyFilters(),affinity:topAreas(profile).length>0};offset=0;navigate('national');}
+ if(button.dataset.task==='national-reset'){filters=emptyFilters();offset=0;render({focus:true});}
+ if(button.dataset.task==='national-clear'){nationalSelected.clear();render({focus:true});}
+ if(button.dataset.nationalPage){offset=Number(button.dataset.nationalPage);render();panel.querySelector('#voc-national-results')?.focus();}
  if(button.dataset.career){careerId=button.dataset.career;selected.clear();view='explore';render({focus:true});}
  if(button.dataset.save){
   const id=button.dataset.save;
@@ -171,4 +223,5 @@ panel.addEventListener('click',event=>{
   announce.textContent=exists?'Programa quitado de tu lista.':'Programa guardado en tu lista.';
  }
 });
-render();
+if(new URLSearchParams(location.search).get('vista')==='chile')navigate('national');
+else render();

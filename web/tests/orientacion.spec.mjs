@@ -4,12 +4,12 @@ test('El estudiante explora su perfil, contrasta mallas y conserva su lista',asy
  await page.goto('/');
  await page.getByRole('link',{name:/Explora carreras/}).click();
  await page.getByRole('button',{name:'Empezar test'}).click();
- await expect(page.getByText('Parte 1 de 6')).toBeVisible();
+ await expect(page.getByText('Parte 1 de 9')).toBeVisible();
  await page.getByRole('button',{name:'Continuar'}).click();
- await expect(page.getByText('Parte 1 de 6')).toBeVisible();
- for(let part=0;part<6;part++){
+ await expect(page.getByText('Parte 1 de 9')).toBeVisible();
+ for(let part=0;part<9;part++){
   for(const group of await page.locator('fieldset').all())await group.getByRole('radio').nth(part===0?4:1).check();
-  await page.getByRole('button',{name:part===5?'Ver mis resultados':'Continuar'}).click();
+  await page.getByRole('button',{name:part===8?'Ver mis resultados':'Continuar'}).click();
  }
  await expect(page.getByRole('heading',{name:'Tu perfil para explorar'})).toBeFocused();
  const first=page.locator('.voc-matches article').first();
@@ -31,10 +31,32 @@ test('El estudiante explora su perfil, contrasta mallas y conserva su lista',asy
  await page.getByRole('button',{name:'Mi lista',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Universidad de Playa Ancha'})).toBeVisible();
  await page.getByRole('button',{name:/Quitar de mi lista UPLA/}).click();
- await expect(page.getByText(/Guarda un programa desde Carreras/)).toBeVisible();
- await page.getByRole('button',{name:'Carreras',exact:true}).click();
+ await expect(page.getByText(/Guarda un programa desde Mallas/)).toBeVisible();
+ await page.getByRole('button',{name:'Mallas',exact:true}).click();
  await page.getByLabel('Carrera',{exact:true}).selectOption('ped-matematica');
  for(const check of await page.getByRole('checkbox',{name:/Comparar/}).all())await check.check();
  await expect(page.getByRole('table')).toContainText('cuarto semestre');
  await expect(page.getByRole('table')).toContainText('contextos educativos diversos');
+});
+
+
+test('El catálogo nacional busca por nombre, filtra por región y compara ofertas',async({page})=>{
+ await page.goto('/orientacion.html?vista=chile');
+ await expect(page.getByRole('heading',{name:'Explora carreras en todo Chile'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:/10[.\s]?038 ofertas/})).toBeVisible();
+ await page.getByLabel('Busca por carrera, institución o comuna').fill('enfermería');
+ await page.getByLabel('Región',{exact:true}).selectOption('Biobío');
+ await page.getByLabel('Institución',{exact:true}).selectOption('Universidades');
+ await page.getByRole('button',{name:'Buscar programas'}).click();
+ const cards=page.locator('.voc-programs article');
+ await expect(cards.first()).toContainText('Biobío');
+ await expect(cards.first()).toContainText('ENFERMER');
+ await cards.nth(0).getByRole('checkbox').check();
+ await cards.nth(1).getByRole('checkbox').check();
+ await expect(page.getByRole('table')).toContainText('Arancel anual 2026');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+ await cards.first().getByRole('button',{name:'Guardar en mi lista'}).click();
+ await page.reload();
+ await page.getByRole('button',{name:'Mi lista',exact:true}).click();
+ await expect(page.getByRole('heading',{name:/ENFERMER/})).toBeVisible();
 });

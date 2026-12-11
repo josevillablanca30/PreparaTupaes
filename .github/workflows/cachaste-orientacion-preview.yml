@@ -52,3 +52,5 @@ jobs:
           grep -Fq '¿Qué me gustaría' /tmp/cachaste-orientacion.html
           curl -fsSL "$site/orientacion-data.js" -o /tmp/cachaste-orientacion-data.js
           grep -Fq 'upla-basica' /tmp/cachaste-orientacion-data.js
+          curl -fsSL "$site/orientacion-sies/indice.json" -o /tmp/cachaste-orientacion-indice.json
+          jq -e '.year==2026 and .offers>=10000 and (.regions|length)==16' /tmp/cachaste-orientacion-indice.json
