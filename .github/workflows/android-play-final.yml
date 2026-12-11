@@ -75,6 +75,8 @@ jobs:
           grep -Fq 'href="orientacion.html"' android/app/src/main/assets/inicio.html
           test -s android/app/src/main/assets/ruta-paes.js
           test -s android/app/src/main/assets/orientacion-admision-2027.json
+          test -s android/app/src/main/assets/orientacion-sies/indice.json
+          grep -Fq 'href="./orientacion.html?vista=chile">Buscar carreras para comparar' android/app/src/main/assets/ruta-paes.js
           grep -Fq 'sala-native.js' android/app/src/main/assets/sala.html
           test -s android/app/src/main/assets/tutor-interactivo.js
           grep -Fq 'radar-paes.html' android/app/src/main/assets/inicio.html
