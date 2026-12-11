@@ -23,3 +23,12 @@ test('Mi lista conecta la orientación con las pruebas y el ponderado de ese pro
  await expect(page.getByText('Mínimo de selección en Admisión 2026:')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('Si ya rendí la PAES puedo buscar carreras desde el simulador sin una lista previa',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('link',{name:'Ya rendí la PAES'}).click();
+ const search=page.getByRole('link',{name:'Buscar carreras para comparar'});
+ await expect(search).toBeInViewport();
+ await search.click();
+ await expect(page).toHaveURL(/vista=chile/);
+});

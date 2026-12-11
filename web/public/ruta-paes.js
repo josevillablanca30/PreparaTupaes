@@ -55,7 +55,8 @@ async function initialize(){
    </form>
    <div id="ruta-results" tabindex="-1" aria-live="polite"></div>
    <p><a href="https://acceso.mineduc.cl/postulacioncentralizada/" target="_blank" rel="noopener noreferrer">Consultar postulación oficial ↗</a></p>
-  </section>`:'<section id="puntajes" class="voc-panel"><h2>Después de rendir · compara tus puntajes</h2><p>Agrega al menos una opción con ponderaciones verificadas para usar el simulador.</p></section>'}`;
+  </section>`:'<section id="puntajes" class="voc-panel"><h2>Después de rendir · compara tus puntajes</h2><p>Busca una carrera y abre «Pruebas y puntajes» para usar el simulador. Guarda varias opciones si quieres comparar sedes.</p><div class="voc-actions"><a class="voc-primary" href="${linkCatalog}">Buscar carreras para comparar</a></div></section>'}`;
+ if(location.hash==='#puntajes')requestAnimationFrame(()=>document.getElementById('puntajes')?.scrollIntoView());
  if(!applicable.length)return;
  const form=root.querySelector('#ruta-score');
  form.addEventListener('submit',event=>{
@@ -66,7 +67,6 @@ async function initialize(){
   result.innerHTML=`<h3>Tus resultados por programa</h3><div class="voc-programs">${applicable.map(option=>resultCard(option,scores)).join('')}</div>`;
   result.focus();
  });
- if(location.hash==='#puntajes')requestAnimationFrame(()=>document.getElementById('puntajes')?.scrollIntoView());
 }
 
 function requirements({code,name,rule},source){
