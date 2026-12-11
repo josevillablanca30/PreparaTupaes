@@ -53,6 +53,8 @@ test('A visitor can try a subject before free signup, OTP, practice and optional
     await expect(page.getByText(student,{exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Ir a mi práctica gratis'}).click();
     await expect(page).toHaveURL(/\/app\/inicio\.html$/);
+    const paths=page.getByRole('navigation',{name:'Qué quieres hacer hoy'});
+    await expect(paths.getByRole('link')).toHaveText(['Oriéntate','Estudia','Repasa','Juega']);
     await page.locator('[data-action="pick-course"][data-subject="M1"]').click();
     await page.locator('[data-action="exam-mode"]').click();
     await page.getByRole('link',{name:'Ver planes Premium',exact:true}).click();

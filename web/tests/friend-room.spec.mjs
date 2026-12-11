@@ -157,7 +157,7 @@ test('El tutor M2 deja ver la misma fase antes de pedir una transferencia',async
 test('El Gatito guía una simulación que permite medir, predecir y repetir con otro período',async({page},info)=>{
  await page.goto('/');
  await expect(page.getByRole('img',{name:'Gatito Sabio',exact:true})).toBeInViewport();
- await page.getByRole('link',{name:'Probar una lección con el Gatito'}).click();
+ await page.getByRole('link',{name:/Estudia Conceptos/}).click();
  await expect(page.getByRole('heading',{name:'Misión: sigue la ola'})).toBeVisible();
  const scrub=page.getByRole('slider',{name:'Recorrer el registro'});
  await scrub.fill('9');

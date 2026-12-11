@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 
 test('El estudiante explora su perfil, contrasta mallas y conserva su lista',async({page})=>{
  await page.goto('/');
- await page.getByRole('link',{name:/Explora carreras/}).click();
+ await page.getByRole('link',{name:/Oriéntate/}).click();
  await page.getByRole('button',{name:'Empezar test'}).click();
  await expect(page.getByText('Parte 1 de 9')).toBeVisible();
  await page.getByRole('button',{name:'Continuar'}).click();

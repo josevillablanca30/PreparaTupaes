@@ -14,7 +14,8 @@ for (const file of ['index.html','web.css','assets/landing-cat-rank-cutout.png']
   if (file === 'index.html') {
     const html = bytes.toString();
     assert.match(html, /name="robots" content="noindex,nofollow"/);
-    assert.match(html, /La contratación todavía no está habilitada/);
+    assert.match(html, /href="\/orientacion\.html"/);
+    assert.match(html, /href="\/tutor-interactivo\.html\?materia=m2"/);
     assert.match(html, /src="\/assets\/landing-cat-rank-cutout\.png"/);
     for (const legal of ['privacidad','condiciones','eliminar-cuenta']) {
       assert.ok(html.includes('href="/' + legal + '.html"'), legal);
