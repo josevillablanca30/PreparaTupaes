@@ -10,7 +10,7 @@ test('La portada permite empezar en cualquiera de los cuatro momentos PAES',asyn
   ['Ya rendí la PAES','Después de rendir · compara tus puntajes',/#puntajes$/]
  ];
  await expect(paths.getByRole('link')).toHaveCount(4);
- await expect(paths.getByText('Gratis',{exact:true})).toHaveCount(2);
+ await expect(paths.getByText('Gratis',{exact:true})).toHaveCount(0);
  await expect(page.getByRole('heading',{name:'Explora por asignatura'})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
  for(const [label,heading,url] of moments){

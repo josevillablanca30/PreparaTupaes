@@ -64,10 +64,6 @@
  background: radial-gradient(ellipse at 50% 18%, #5b2b81, #241338 66%);
  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
-.home-path-start, .home-path-finish {
- border-color: #cb9b51;
- background: radial-gradient(ellipse at 50% 18%, #6a3b64, #2a1738 68%);
-}
 .home-path img {
  display: block;
  width: 100%;
@@ -92,7 +88,7 @@
  letter-spacing: -.035em;
  text-wrap: balance;
 }
-.home-path span:not(.home-path-free) {
+.home-path span {
  margin: .38rem 0 .55rem;
  color: #e6d5f4;
  font-size: clamp(.79rem, 1.2vw, .96rem);
@@ -105,19 +101,6 @@
  margin-top: auto;
  color: #ffd15b;
  font-size: clamp(.76rem, 1.15vw, .92rem);
- line-height: 1.15;
-}
-.home-path .home-path-free {
- position: absolute;
- top: .5rem;
- left: .5rem;
- z-index: 1;
- border-radius: 999px;
- background: #ffd15b;
- color: #231229;
- padding: .22rem .48rem;
- font-size: .7rem;
- font-weight: 800;
  line-height: 1.15;
 }
 .home-path:hover {
