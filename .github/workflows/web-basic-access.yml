@@ -1,4 +1,4 @@
-name: Cachaste · Corrección acceso Básico web
+name: Cachaste · Publicación web con acceso Básico
 on:
   push:
     branches: [work/cachaste-lanzamiento-final-20261113]
@@ -25,7 +25,7 @@ jobs:
           node-version: '22'
       - run: npm ci
       - name: Verificar cuotas, acceso, progreso y pagos existentes
-        run: node --test tests/original-learning-access.test.mjs web/tests/basic-release-gates.test.mjs web/tests/access-tiers-policy.test.mjs web/tests/progress-runtime.test.mjs web/tests/session-lifecycle.test.mjs tests/web-gateway-security.test.mjs web/tests/mercadopago-commercial-db.test.mjs web/tests/free-plan-selector.test.mjs
+        run: node --test tests/original-learning-access.test.mjs web/tests/basic-release-gates.test.mjs web/tests/access-tiers-policy.test.mjs web/tests/progress-runtime.test.mjs web/tests/session-lifecycle.test.mjs tests/web-gateway-security.test.mjs web/tests/mercadopago-commercial-db.test.mjs web/tests/free-plan-selector.test.mjs web/tests/friend-room.test.mjs tests/paes-contexto-2.test.mjs
       - name: Preparar únicamente acceso educativo preservando pagos
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -52,5 +52,15 @@ jobs:
           assert.ok((await page.text()).includes('/account.js?v='+config.revision));
           const bundle=await fetch('https://sitecacho.cl/account.js?v='+config.revision,{cache:'no-store'});
           assert.equal(bundle.headers.get('cache-control'),'private, no-store');
+          const request=JSON.parse((await import('node:fs')).readFileSync('web/deploy-basic-public.request','utf8'));
+          if(request.scope==='public-web-season'){
+          const tutor=await fetch('https://sitecacho.cl/tutor-interactivo.html',{cache:'no-store'});
+          assert.equal(tutor.status,200);
+          assert.ok((await tutor.text()).includes('lab-next-title'));
+          const room=await fetch('https://sitecacho.cl/sala.html',{cache:'no-store'});
+          assert.equal(room.status,200);
+          const roomApi=await fetch('https://sitecacho.cl/api/friend-room',{method:'POST',headers:{origin:'https://sitecacho.cl','x-cachaste-request':'1','content-type':'application/json'},body:JSON.stringify({action:'ranking',data:{}})});
+          assert.equal(roomApi.status,401);
+          }
           console.log(JSON.stringify({production:'https://sitecacho.cl',revision:config.revision,basicEnabled:true,freePlanVisibleInBundle:true}));
           NODE
