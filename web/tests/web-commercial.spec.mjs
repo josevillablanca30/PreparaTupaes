@@ -62,13 +62,7 @@ test('an unpaid student signs in, chooses a plan and enters only after server co
  await request.post('/__qa/control',{data:{active:false}});
  await expect(page.getByRole('heading',{name:'Tu preparación comienza aquí.'})).toBeVisible();
  await expect(page.locator('[data-plan]')).toHaveCount(0);
- await page.route('**/api/billing',async route=>{
-  const {action,plan}=route.request().postDataJSON();
-  if(action==='status')return route.fulfill({json:{ready:true,managementReady:true,trialAvailable:true}});
-  if(action==='refresh')return route.fulfill({json:{refreshed:true}});
-  expect({action,plan}).toEqual({action:'checkout',plan:'semanal'});
-  return route.fulfill({json:{checkoutUrl:new URL('/cuenta.html?checkout=return',route.request().url()).href}});
- });
+ await request.post('/__qa/control',{data:{checkoutFixture:true}});
  await page.reload();
  await page.getByLabel('Correo electrónico',{exact:true}).fill('student-a@example.invalid');
  await page.getByLabel('Contraseña',{exact:true}).fill('Isolated-qa-password-2026');
