@@ -75,7 +75,7 @@ public class UpgradePersistenceTest {
     ready("location.pathname.endsWith('/orientacion.html')&&document.querySelector('a[href*=ruta-paes]')");
     js("location.href='ruta-paes.html?codigo=15160'");
     ready("location.pathname.endsWith('/ruta-paes.html')&&document.body.textContent.includes('Ciencias o Historia')&&document.querySelector('#ruta-score')");
-    js("document.querySelector('a[href*=materia=m2]').click()");
+    js("document.querySelector('a[href*=m2]').click()");
     ready("location.pathname.endsWith('/radar-paes.html')&&location.search.includes('materia=m2')&&document.querySelector('#radar-question')");
 
    }finally{scenario.close();}
