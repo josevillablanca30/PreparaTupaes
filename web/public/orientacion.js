@@ -81,8 +81,8 @@ function explore(){
  const comparing=short.filter(program=>selected.has(program.id));
  return `<section class="voc-panel">${heading('Compara los programas')}
   <p>El enfoque de cada ficha se basa en lo que la universidad publica en su malla o perfil de egreso.</p>
-  <div class="voc-controls"><label>Carrera<select id="voc-career">${careers.map(item=>`<option value="${item.id}" ${item.id===careerId?'selected':''}>${item.name}</option>`).join('')}</select></label>
-  <label>¿Qué valoras al elegir?<select id="voc-priority">${Object.entries(priorities).map(([id,label])=>`<option value="${id}" ${id===priority?'selected':''}>${label}</option>`).join('')}</select></label></div>
+  <div class="voc-controls"><div><label for="voc-career">Carrera</label><select id="voc-career">${careers.map(item=>`<option value="${item.id}" ${item.id===careerId?'selected':''}>${item.name}</option>`).join('')}</select></div>
+  <div><label for="voc-priority">¿Qué valoras al elegir?</label><select id="voc-priority">${Object.entries(priorities).map(([id,label])=>`<option value="${id}" ${id===priority?'selected':''}>${label}</option>`).join('')}</select></div></div>
   ${priority?'<p class="voc-note">Las fichas destacadas mencionan el enfoque que elegiste en su información oficial.</p>':''}
   <div class="voc-programs">${short.map(item=>card(item,short.length>1)).join('')}</div>
   ${comparing.length===2?compare(comparing):short.length>1?'<p class="voc-note">Marca dos fichas para ver sus diferencias juntas.</p>':''}
