@@ -1,6 +1,6 @@
 {
-  "reviewedRevision": "01dd5f653868f9a5f09e822018e3f175a81227f9",
-  "expectedProductionRevision": "131f58c8aacff8c6118db41f003ec6d5eac144cc",
+  "reviewedRevision": "113379c70d67f559437d9d5538b73162cce4caf5",
+  "expectedProductionRevision": "01dd5f653868f9a5f09e822018e3f175a81227f9",
   "scope": "public-web-season",
   "preservePayments": true
 }
