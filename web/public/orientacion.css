@@ -71,3 +71,7 @@ select{display:block;width:100%;min-height:44px;margin-top:.22rem;background:#29
 .voc-facts div{display:flex;flex-wrap:wrap;gap:.05rem .4rem;justify-content:space-between}
 .voc-facts dt{font-weight:680}.voc-facts dd{margin:0;color:var(--mute)}
 #voc-national-results{scroll-margin-top:1rem;margin-top:.9rem}
+#ruta-panel section{margin-top:.75rem;scroll-margin-top:.7rem}
+.ruta-offer{margin:.7rem 0}
+.ruta-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.6rem}
+.ruta-fields input{display:block;width:100%;min-height:44px;padding:.5rem;border:1px solid var(--border);border-radius:.5rem;background:#291738;color:var(--text);font:inherit}

@@ -1,6 +1,6 @@
 import {officialOffer,programs} from './orientacion-data.js';
 
-const root='/orientacion-sies/';
+const root=new URL('./orientacion-sies/',import.meta.url).href;
 const pesos=new Intl.NumberFormat('es-CL',{currency:'CLP',style:'currency',maximumFractionDigits:0});
 const decimals=new Intl.NumberFormat('es-CL',{maximumFractionDigits:2});
 const mallasPorCodigo=new Map(programs.filter(p=>p.code).map(p=>[p.code,p]));
@@ -77,6 +77,7 @@ export function nationalCard(row,{selected=null,saved}){
    <p class="voc-note">Fuente de esta ficha: SIES / Mi Futuro, Oferta Académica 2026.</p>
   </details>
   <div class="voc-actions">
+   ${row.page?`<a href="./ruta-paes.html?codigo=${row.demre}">Pruebas y puntajes</a>`:''}
    ${selected?`<label class="voc-compare"><input type="checkbox" value="${escape(row.id)}" data-national-compare ${selected.has(row.id)?'checked':''}> Comparar<span class="visually-hidden"> ${escape(row.name)} · ${escape(row.school)} · ${escape(row.campus)}</span></label>`:''}
    <button data-save="${escape(row.id)}" aria-pressed="${active}">${active?'Quitar de mi lista':'Guardar en mi lista'}</button>
   </div>

@@ -129,6 +129,7 @@ function card(program,canCompare=false){
   <p>${program.focus}</p><p><strong>En la formación</strong> ${program.examples}</p>
   <a target="_blank" rel="noopener noreferrer" href="${program.source}">Ficha y malla oficial ↗</a>
   <div class="voc-actions">
+   ${program.code?`<a href="./ruta-paes.html?codigo=${program.code}">Pruebas y puntajes</a>`:' '}
    ${canCompare?`<label class="voc-compare"><input type="checkbox" value="${program.id}" data-compare ${selected.has(program.id)?'checked':''}> Comparar<span class="visually-hidden"> ${program.short} ${program.campus}</span></label>`:''}
    <button data-save="${program.id}" aria-pressed="${isSaved}">${isSaved?'Quitar de mi lista':'Guardar en mi lista'}<span class="visually-hidden"> ${program.short} ${program.campus}</span></button>
   </div>
@@ -152,7 +153,7 @@ function savedView(){
   ${nationalSaved.length&&national?'<div class="voc-programs">'+nationalSaved.map(id=>national.byId.get(id)).filter(Boolean).map(row=>nationalCard(row,{saved})).join('')+'</div>':nationalSaved.length?'<p>Tu lista nacional se está cargando.</p>':''}
   ${list.length?list.map(p=>`<section class="voc-saved"><h3>${careers.find(c=>c.id===p.career).name}</h3>${card(p)}</section>`).join(''):!nationalSaved.length?'<p>Guarda un programa desde Mallas o Todo Chile para volver a sus requisitos.</p>':''}
   <h3>Antes de postular</h3><ul><li>Revisa la malla, sede y el tipo de prácticas que ofrece.</li><li>Confirma arancel, beneficios y requisitos de admisión para tu proceso.</li><li>Anota las pruebas PAES y ponderaciones de tus opciones.</li></ul>
-  <div class="voc-actions"><a href="/radar-paes.html">Practicar preguntas PAES</a><a href="https://acceso.mineduc.cl/">Ir a Acceso Mineduc ↗</a></div>
+  <div class="voc-actions"><a href="./ruta-paes.html">Ver mi ruta PAES</a><a href="./ruta-paes.html#puntajes">Comparar mis puntajes</a></div>
  </section>`;
 }
 
@@ -223,5 +224,7 @@ panel.addEventListener('click',event=>{
   announce.textContent=exists?'Programa quitado de tu lista.':'Programa guardado en tu lista.';
  }
 });
-if(new URLSearchParams(location.search).get('vista')==='chile')navigate('national');
+const viewParam=new URLSearchParams(location.search).get('vista');
+if(viewParam==='chile')navigate('national');
+else if(viewParam==='lista')navigate('saved');
 else render();

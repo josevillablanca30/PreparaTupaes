@@ -88,3 +88,4 @@
 .home-path-dice::before{content:"";width:61%;aspect-ratio:1;border-radius:25%;transform:rotate(14deg);border:1px solid #ffdaa9;box-shadow:inset -3px -3px #b75c61a0;background:radial-gradient(circle at 26% 26%,#421633 0 8%,transparent 10%),radial-gradient(circle at 74% 74%,#421633 0 8%,transparent 10%),radial-gradient(circle at 50% 50%,#421633 0 8%,transparent 10%),radial-gradient(circle at 26% 74%,#421633 0 8%,transparent 10%),radial-gradient(circle at 74% 26%,#421633 0 8%,transparent 10%),linear-gradient(145deg,#ffe49a,#e7967b)}
 @media(min-width:761px){.deck-hero-title{grid-template-columns:minmax(0,1fr) clamp(5.25rem,11vw,9rem)}.deck-hero-title h1{font-size:clamp(2.05rem,4.2vw,4rem)}}
 @media(max-width:760px){.home-path-dice{width:2.35rem;height:2.35rem}}
+.deck-actions .deck-route{font-size:.86rem;text-decoration:underline;text-underline-offset:.18em}
