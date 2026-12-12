@@ -47,6 +47,11 @@ test('callback clears codes and errors from history before exchanging; expired c
 test('normal account anchors stay intact; recovery callback keeps only its safe destination',async()=>{
   assert.equal(await finishAuthReturn({location:{href:'https://sitecacho.cl/cuenta.html#planes'}}),false);
   let clean;await finishAuthReturn({location:{href:'https://sitecacho.cl/cuenta.html?code=valid-code&recovery=1'},history:{replaceState:(_a,_b,path)=>clean=path},sdk:{auth:{exchangeCodeForSession:async()=>({})}}});assert.equal(clean,'/cuenta.html?recovery=1');
+  for(const fragment of ['duelos','rankings']){
+    const path='/app/competencia.html#'+fragment;
+    assert.equal(nextLearningPage('?next='+encodeURIComponent(path)),path);
+  }
+  assert.equal(nextLearningPage('?next='+encodeURIComponent('/app/competencia.html#perfil')),'/app/inicio.html');
   for(const next of['https://evil.example','//evil.example','/app/%2e%2e/bank','/app/inicio.html?premium=true'])assert.equal(nextLearningPage('?next='+encodeURIComponent(next)),'/app/inicio.html');
 });
 test('the web competition adapter reuses the PKCE session without changing Android source',async()=>{
