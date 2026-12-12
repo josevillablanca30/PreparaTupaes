@@ -50,3 +50,24 @@ test('Una carrera guardada guía la práctica y la revancha queda registrada',as
  await page.reload();
  await expect(page.getByRole('status')).toContainText('Ya resolviste');
 });
+
+test('Los desafíos crean una recomendación y resolverla vuelve al siguiente paso',async({page})=>{
+ await page.goto('/misiones.html?reto=variables');
+ await page.getByRole('radio',{name:/aumentar el agua/}).check();
+ await page.getByRole('button',{name:'Comprobar respuesta'}).click();
+ await page.goto('/');
+ await page.getByRole('link',{name:'Repasar variables experimentales'}).click();
+ await page.getByRole('radio',{name:/mantener iguales el agua/}).check();
+ await page.getByRole('button',{name:'Comprobar respuesta'}).click();
+ await page.goto('/');
+ await expect(page.getByRole('link',{name:'Explorar carreras',exact:true})).toBeVisible();
+});
+
+test('Cada asignatura tiene un desafío compartible',async({page})=>{
+ for(const [key,title] of [['proporcionalidad','M1'],['grafico','M2'],['inferencia','Lectora'],['variables','Ciencias'],['fuentes','Historia']]){
+  await page.goto('/misiones.html?reto='+key);
+  await expect(page.getByRole('heading',{name:new RegExp('^'+title+' ·')})).toBeVisible();
+  await expect(page.getByRole('radio')).toHaveCount(3);
+  await expect(page.getByRole('button',{name:'Copiar enlace'})).toBeVisible();
+ }
+});

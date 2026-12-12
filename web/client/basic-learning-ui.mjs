@@ -1,3 +1,4 @@
+import {recordPractice} from '../public/practica-paes.js';
 import {createBasicLearningSession} from './basic-session.mjs';
 import {classifyDailyAdmission} from '../shared/basic-completion-contract.mjs';
 
@@ -31,6 +32,7 @@ export function createBasicLearningView({root,accessToken=null,fetcher=fetch,onC
    try{
     const result=await session.finish({answers:questions.map((item,j)=>({questionId:item.id,selectedIndex:answers[j]}))});
     const heading=element('h2','Actividad completada'),score=element('p',`Respuestas correctas: ${result.correct} de ${result.total}`);
+    if(Number.isFinite(result.correct)&&Number.isFinite(result.total)&&result.total>0)recordPractice('subject',activity.subject,result.correct<result.total);
     show(heading,score);onComplete(result);
    }catch(error){
     // A lost completion response is not proof of failure: consult the signed

@@ -1,3 +1,5 @@
+import {recentPractice} from './practica-paes.js';
+
 (() => {
  const next=document.querySelector('#voc-next-link');
  const choices=[
@@ -7,7 +9,7 @@
  try {
   const list=JSON.parse(localStorage.getItem('cachaste-orientacion-lista-v1')||'[]');
   const stage=localStorage.getItem('cachaste-etapa-paes');
-  const choice=stage==='puntajes'?choices[0]:Array.isArray(list)&&list.some(id=>typeof id==='string')?choices[1]:null;
+  const choice=stage==='puntajes'?choices[0]:recentPractice()??(Array.isArray(list)&&list.some(id=>typeof id==='string')?choices[1]:null);
   if(choice)[next.href,next.textContent]=choice;
   document.addEventListener('click',event=>{
    const link=event.target.closest('a');

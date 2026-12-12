@@ -1,3 +1,4 @@
+import {practiceSkills} from '../public/practica-paes.js';
 import {adaptDuels2Ui} from '../../duels2/ui-transform.mjs';
 import {adaptCurrentCompetitionUi} from './current-competition-ui.mjs';
 // Change platform-specific account copy only. Approved art, layout and competition rules stay identical.
@@ -5,7 +6,8 @@ export function adaptCompetitionUi(source){
  const reasonAnchor="let body=state.tutor==='steps'?";
  const reviewAnchor="'+body+'</article>';}).join(''))+btn('duelos'";
  if(!source.includes(reasonAnchor)||!source.includes(reviewAnchor))throw Error('REVIEW_WEB_PRACTICE_LINK');
- source=source.replace(reasonAnchor, String.raw`const cycle=/peri[oó]d|ciclo|funciones? trigonom[eé]tr/i.test(q.concept||'');const practice=cycle?'<p><a href="/misiones.html?reto=grafico&amp;revancha=1">Revancha: practica con otro ciclo</a></p>':'';`+reasonAnchor);
+ const covered=JSON.stringify(practiceSkills);
+ source=source.replace(reasonAnchor, `const skill=Object.entries(${covered}).find(([,s])=>s.subject===(state.duel?.subject||state.attempt?.subject||state.subject)&&new RegExp(s.pattern,'i').test(q.concept||''));const practice=skill?'<p><a href="/misiones.html?reto='+skill[0]+'&amp;revancha=1">Revancha: practica '+skill[1].label+'</a></p>':'';`+reasonAnchor);
  source=source.replace(reviewAnchor,reviewAnchor.replace("'+body+","'+body+practice+"));
  if(source.includes('function historyPage()'))return adaptDuels2Ui(adaptCurrentCompetitionUi(source));
  const changes=[
