@@ -22,3 +22,13 @@ test('La portada permite empezar en cualquiera de los cuatro momentos PAES',asyn
   await page.goto('/');
  }
 });
+
+test('La demostración de M2 responde al teclado desde la portada',async({page})=>{
+ await page.goto('/');
+ const demo=page.getByRole('region',{name:'Mueve la ola.'});
+ const scrub=demo.getByRole('slider',{name:'Recorrer el registro'});
+ await expect(demo.locator('[data-wave-time]')).toHaveText('0 s');
+ await scrub.focus();
+ await page.keyboard.press('ArrowRight');
+ await expect(demo.locator('[data-wave-time]')).toHaveText('1 s');
+});

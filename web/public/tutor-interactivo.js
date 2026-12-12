@@ -228,7 +228,7 @@ class CachasteWaveLab extends HTMLElement{
   const isCrest=(time,model)=>Math.abs((time-model.period/4)%model.period)<.01;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let variant=0,time=0,marks=[],prediction=null,frame=0,playing=false,start=0,base=0;
-  this.className='wave-lab';
+  this.classList.add('wave-lab');
   this.innerHTML=`
    <header class="wave-head"><div><p class="wave-tag">Matemática M2 · Funciones periódicas</p>
     <h2>Misión: sigue la ola</h2>
