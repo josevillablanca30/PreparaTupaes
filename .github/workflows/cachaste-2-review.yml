@@ -1,0 +1,58 @@
+name: Cachaste 2.0 · Revisión web
+on:
+  push:
+    branches: [codex/cachaste-2-revision]
+permissions:
+  contents: read
+concurrency:
+  group: cachaste-2-review
+  cancel-in-progress: true
+jobs:
+  preview:
+    if: github.repository == 'josevillablanca30/PreparaTupaes' && github.ref_name == 'codex/cachaste-2-revision'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_ACCOUNT_ID: cfe4b77c0c39bb056306d16133a93642
+      CACHASTE_PAES_FORMAT_2027: review
+      CACHASTE_PUBLIC_REVIEW: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/paes-contexto-2.test.mjs web/tests/friend-room.test.mjs
+      - run: node web/scripts/build.mjs
+      - name: Desplegar solo en el alias de revisión
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test "$(curl --silent --fail --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/cachaste-sitecacho" | jq -r '.result.production_branch')" = production-requires-owner-approval
+          npx --yes wrangler@4.45.0 pages deploy web/dist --project-name=cachaste-sitecacho --branch=cachaste-2-revision --commit-hash="$GITHUB_SHA" --commit-dirty=false
+      - name: Revisar la versión pública con cuentas y pagos cerrados
+        run: |
+          set -euo pipefail
+          site=https://cachaste-2-revision.cachaste-sitecacho.pages.dev
+          ready=false
+          for attempt in $(seq 1 12); do
+            if curl --max-time 7 --silent --fail --show-error "$site/api/config" -o /tmp/cachaste-review-config.json &&
+               jq -e --arg revision "$GITHUB_SHA" '.revision==$revision and .reviewPublic==true and .signupEnabled==false' /tmp/cachaste-review-config.json; then
+              ready=true
+              break
+            fi
+            sleep 5
+          done
+          test "$ready" = true
+          curl --silent --fail --show-error "$site/radar-paes-data.js" -o /tmp/cachaste-review-radar.js
+          grep -Fq 'estanque de pruebas' /tmp/cachaste-review-radar.js
+          curl --silent --fail --show-error "$site/tutor-interactivo.js" -o /tmp/cachaste-review-tutor.js
+          grep -Fq 'Sigue un ciclo' /tmp/cachaste-review-tutor.js
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$site/api/session")" = 403
+          printf '%s\n' "$site" >> "$GITHUB_STEP_SUMMARY"

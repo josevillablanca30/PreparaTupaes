@@ -130,16 +130,16 @@
     if(state.correct>0)return 2;
     return 1;
   }
-  function select(bank, history, count, { exclude = [], concepts = null, balanced = false, distinctFamilies = true, random = Math.random } = {}) {
+  function select(bank, history, count, { exclude = [], concepts = null, balanced = false, distinctFamilies = true, preferFormat = false, random = Math.random } = {}) {
     const blocked = new Set(exclude), seen = new Map(), latest = new Map();
     history.forEach(row => { if (!row) return; seen.set(row.id, (seen.get(row.id) || 0) + 1); latest.set(row.id, row); });
     const p = new Map(profile(bank, history).map(x => [x.concept, x]));
     const allowed = concepts ? new Set(concepts) : null;
     const families=new Set();
-    const ranked = bank.filter(q => !blocked.has(q.id) && (!allowed || allowed.has(concept(q)))).map(q => {
+    const ranked = bank.filter(q => !q.formatArchived && !blocked.has(q.id) && (!allowed || allowed.has(concept(q)))).map(q => {
       const state = p.get(concept(q));
       // New questions about weak concepts come first. Never label a repeated item as transfer.
-      const priority = (seen.get(q.id) || 0) * 20 + (state?.status === 'por reforzar' ? -8 : state?.status === 'por comprobar' ? -3 : 0);
+      const priority = (seen.get(q.id) || 0) * 20 - (preferFormat && q.formatStimulus ? 9 : 0) + (state?.status === 'por reforzar' ? -8 : state?.status === 'por comprobar' ? -3 : 0);
       return { q, priority, tie: random() };
     }).sort((a, b) => a.priority - b.priority || a.tie - b.tie).filter(x=>{if(!distinctFamilies)return true;const family=x.q.transferGroup||x.q.id;if(families.has(family))return false;families.add(family);return true;});
     if (!balanced) return ranked.slice(0, count).map(x => x.q);

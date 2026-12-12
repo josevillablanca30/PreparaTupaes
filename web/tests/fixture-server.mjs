@@ -14,7 +14,24 @@ const accountUser=id=>({...actorUser,id,email:id===users[0]?'student-a@example.i
 const auth=header=>[...tokens].find(([,token])=>header==='Bearer '+token)?.[0];
 async function backend(url,options={}){
  const parsed=new URL(url),op=parsed.pathname.split('/').at(-1),headers=new Headers(options.headers),id=auth(headers.get('authorization'));
- if(parsed.pathname.endsWith('/functions/v1/cachaste-mp-sandbox-checkout')){const b=JSON.parse(options.body||'{}');return Response.json(b.action==='checkout'?{checkoutUrl:'https://www.mercadopago.cl/subscriptions/checkout?preapproval_id=synthetic-ui-qa',mode:'sandbox'}:{ready:true,webhookConfigured:false,productionEnabled:false,mode:'sandbox',plans:[],subscriptions:[]});}
+ if(parsed.pathname.endsWith('/functions/v1/cachaste-mp-sandbox-checkout')){
+  const b=JSON.parse(options.body||'{}');
+  if(b.action==='checkout'&&b.payerId){
+   const providerPlanId='synthetic-weekly';
+   return Response.json({
+    mode:'sandbox',checkoutMode:'hosted_plan',payerId:b.payerId,providerPlanId,productionEnabled:false,
+    checkoutUrl:'https://www.mercadopago.cl/subscriptions/checkout?preapproval_plan_id='+providerPlanId
+   });
+  }
+  if(b.action==='plan_payment_lookup'||b.action==='plan_payment_reconcile'){
+   return Response.json({
+    mode:'sandbox',verified:true,productionEnabled:false,buyerId:b.payerId,paymentId:b.paymentId,
+    subscription:{subscriptionId:'synthetic-qa-subscription',liveMode:false},
+    ...(b.action==='plan_payment_reconcile'?{reconciled:true}:{})
+   });
+  }
+  return Response.json(b.action==='checkout'?{checkoutUrl:'https://www.mercadopago.cl/subscriptions/checkout?preapproval_id=synthetic-ui-qa',mode:'sandbox'}:{ready:true,webhookConfigured:false,productionEnabled:false,mode:'sandbox',plans:[],subscriptions:[]});
+ }
  if(parsed.pathname.includes('/functions/v1/'))return Response.json({ready:false,trialAvailable:false});
  if(parsed.pathname.endsWith('/auth/v1/settings'))return Response.json({external:{google:googleReady}});
  if(['/auth/v1/signup','/auth/v1/verify','/auth/v1/resend'].includes(parsed.pathname)){
@@ -47,10 +64,16 @@ async function backend(url,options={}){
  if(parsed.pathname.endsWith('/auth/v1/user'))return Response.json(accountUser(id));
  const access={userId:id,active,serverTimeMs:Date.now(),validUntilMs:active?Date.now()+3600000:null};
  if(op==='cachaste_access')return Response.json(access);
+ if(op==='cachaste_learning_access')return Response.json({...access,tier:active?'premium':'basica',basicEnabled:true});
+ if(op==='cachaste_basic_quota_summary'){
+  const subjects=['m1','m2','lectora','ciencias','historia'];
+  return Response.json({tier:'basica',day:new Date().toISOString().slice(0,10),lessonsRemaining:Object.fromEntries(subjects.map(s=>[s,3])),diagnosticsRemaining:Object.fromEntries(subjects.map(s=>[s,1])),expressExamsRemaining:1,duelsRemaining:2,fullExamsRemaining:0});
+ }
  if(op==='cachaste_web_account')return Response.json({access,subscriptions:[],trialUsed:false,isAdmin:qaAdmin,complimentary:{active:complimentary,validUntil:complimentary?'2027-11-03T17:21:00Z':null,renews:false}});
  if(op==='cachaste_competition_health')return Response.json({apiVersion:1,catalogueReady:true});
  if(op==='cachaste_duels2')return Response.json({code:'PGRST202',message:'cachaste_duels2 is not installed in the legacy fixture'},{status:404});
  const body=JSON.parse(options.body||'{}');calls.push({userId:id,...body});
+ if(op==='cachaste_original_learning'&&body.operation==='state')return Response.json({documents:[],activity:null});
  if(op==='cachaste_web_progress'){
   if(!active)return Response.json({message:'SUBSCRIPTION_REQUIRED'},{status:403});const store=documents.get(id)||new Map();documents.set(id,store);
   if(body.operation==='snapshot')return Response.json({documents:[...store.values()]});
@@ -79,13 +102,22 @@ async function backend(url,options={}){
 const manifest=JSON.parse(await readFile(new URL('../artifacts/build-manifest.json',import.meta.url),'utf8'));
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.txt':'text/plain'};
 async function asset(url,base=root){let p=decodeURIComponent(new URL(url).pathname);if(base===androidRoot)p=p.replace('/__android_reference','');if(p==='/')p='/index.html';if(p==='/recuperar')p='/recuperar.html';const full=path.resolve(base,'.'+p);if(!full.startsWith(base+path.sep))return new Response('Forbidden',{status:403});try{if(!(await stat(full)).isFile())throw Error();return new Response(await readFile(full),{headers:{'content-type':mime[path.extname(full)]||'application/octet-stream'}});}catch{return new Response('Not found',{status:404});}}
-const gateway=createGateway({...manifest,fetcher:backend});
+const gateway=createGateway({...manifest,fetcher:backend,allowLoopbackOAuth:true});
 let local={};try{local=JSON.parse(await readFile(new URL('../.local-bindings.json',import.meta.url),'utf8'));}catch{}
+const basicFlags=['WEB_BASIC_ACCESS_ENABLED','WEB_BASIC_EDUCATIONAL_GUARDS_READY','WEB_BASIC_ORIGINAL_ENGINE_READY'];
 const env={...local,BANK_CONTENT_KEY:process.env.BANK_CONTENT_KEY||local.BANK_CONTENT_KEY,ASSETS:{fetch:req=>asset(req.url)},OFFLINE_SIGNING_JWK:JSON.stringify(offlineKey),WEB_SIGNUP_ENABLED:'false',WEB_AUTH_RETURN_READY:'false'};
+let checkoutFixture=false;
 createServer(async(req,res)=>{try{
  const chunks=[];for await(const chunk of req)chunks.push(chunk);const body=Buffer.concat(chunks),url=new URL(req.url,'http://'+req.headers.host);let response;
  if(url.pathname==='/__qa/session')response=Response.json({users:users.map(id=>({user:accountUser(id),access_token:tokens.get(id),refresh_token:'qa-refresh-'+id,token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600}))});
- else if(url.pathname==='/__qa/control'&&req.method==='POST'){const control=JSON.parse(body.toString()||'{}');if(control.reset){signupPending=false;signupResent=false;env.WEB_SIGNUP_ENABLED='false';qaAdmin=false;complimentary=false;qaQuestion=null;active=true;revoked=false;documents=new Map();position=0;done=false;calls=[];googleReady=false;oauthChallenge=null;oauthUsed=false;googleAccount=false;env.WEB_GOOGLE_AUTH_ENABLED='false';env.WEB_AUTH_RETURN_READY='false';}if('signupEnabled'in control)env.WEB_SIGNUP_ENABLED=String(control.signupEnabled===true);if('qaAdmin'in control)qaAdmin=control.qaAdmin;if('complimentary'in control)complimentary=control.complimentary;if('question'in control)qaQuestion=control.question;if('active'in control)active=control.active;if('revoked'in control)revoked=control.revoked;if('googleAccount'in control)googleAccount=control.googleAccount;if('googleReady'in control){googleReady=control.googleReady;env.WEB_GOOGLE_AUTH_ENABLED=String(googleReady);env.WEB_AUTH_RETURN_READY=String(googleReady);}if(control.oauthChallenge)oauthChallenge=control.oauthChallenge;response=Response.json({ok:true});}
+ else if(url.pathname==='/__qa/control'&&req.method==='POST'){const control=JSON.parse(body.toString()||'{}');if(control.reset){checkoutFixture=false;signupPending=false;signupResent=false;env.WEB_SIGNUP_ENABLED='false';qaAdmin=false;complimentary=false;qaQuestion=null;active=true;revoked=false;documents=new Map();position=0;done=false;calls=[];googleReady=false;oauthChallenge=null;oauthUsed=false;googleAccount=false;env.WEB_GOOGLE_AUTH_ENABLED='false';env.WEB_AUTH_RETURN_READY='false';}if(control.reset||'basicEnabled'in control)for(const flag of basicFlags)env[flag]=String(control.basicEnabled===true);if('signupEnabled'in control)env.WEB_SIGNUP_ENABLED=String(control.signupEnabled===true);if('qaAdmin'in control)qaAdmin=control.qaAdmin;if('complimentary'in control)complimentary=control.complimentary;if('question'in control)qaQuestion=control.question;if('active'in control)active=control.active;if('revoked'in control)revoked=control.revoked;if('googleAccount'in control)googleAccount=control.googleAccount;if('googleReady'in control){googleReady=control.googleReady;env.WEB_GOOGLE_AUTH_ENABLED=String(googleReady);env.WEB_AUTH_RETURN_READY=String(googleReady);}if(control.oauthChallenge)oauthChallenge=control.oauthChallenge;if('checkoutFixture'in control)checkoutFixture=control.checkoutFixture===true;response=Response.json({ok:true});}
+ else if(checkoutFixture&&url.pathname==='/api/billing'&&req.method==='POST'){
+  const {action,plan}=JSON.parse(body.toString());
+  if(action==='status')response=Response.json({ready:true,managementReady:true,trialAvailable:true});
+  else if(action==='refresh')response=Response.json({refreshed:true});
+  else if(action==='checkout'&&plan==='semanal')response=Response.json({checkoutUrl:new URL('/cuenta.html?checkout=return',url).href});
+  else response=Response.json({error:'UNEXPECTED_CHECKOUT_FIXTURE_ACTION'},{status:400});
+ }
  else if(url.pathname==='/__qa/state')response=Response.json({calls,documents:[...documents].map(([id,map])=>({userId:id,documents:[...map.values()]}))});
  else if(url.pathname.startsWith('/__qa/supabase/'))response=await backend('https://jmobinmdwrmdqrxtcruj.supabase.co/'+url.pathname.slice('/__qa/supabase/'.length)+url.search,{method:req.method,headers:req.headers,body:body.toString()});
  else if(url.pathname.startsWith('/__android_reference/'))response=await asset(url,androidRoot);

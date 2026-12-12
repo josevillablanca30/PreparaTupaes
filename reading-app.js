@@ -29,12 +29,12 @@ function score(q){
  // Reforzar errores y respuestas inseguras recientes, sin saturar con la misma pregunta.
  const recent=history.slice(-120).filter(h=>h.id===q.id);
  const needsReview=recent.length&&(!recent[recent.length-1].correct||['duda','azar'].includes(recent[recent.length-1].confidence));
- return seen*8-weak*2-(needsReview?5:0);
+ return seen*8-weak*2-(needsReview?5:0)-(q.formatStimulus?6:0);
 }
 function select(count, quotas){
  const chosen=[],seenPassages={};
  for(const skill of skills){
-  const pool=BANK.filter(q=>q.skill===skill).map(q=>({q,order:Math.random()}));
+  const pool=BANK.filter(q=>!q.formatArchived&&q.skill===skill).map(q=>({q,order:Math.random()}));
   for(let n=0;n<(quotas[skill]||0);n++){
    pool.sort((a,b)=>(score(a.q)+(seenPassages[a.q.passageId]||0)*5)-(score(b.q)+(seenPassages[b.q.passageId]||0)*5)||a.order-b.order);
    const candidate=pool.shift();if(!candidate)break;
@@ -54,10 +54,13 @@ function begin(mode){
  let pool;
  if(mode==='errores')pool=window.CachasteLearning?window.CachasteLearning.transfer(BANK,history,[...recent,...history.slice(-30)],10):BANK.filter(q=>pending.some(id=>qBy(id)?.skill===q.skill)&&!pending.includes(q.id)&&!history.some(h=>h.id===q.id)).slice(0,10);
  else if(mode==='completo'){
-  const eligible=PASSAGES.filter(p=>BANK.filter(q=>q.passageId===p.id).length>=9);
-  // DEMRE specifies 7 texts / 65 questions. Five blocks of 9 and two of 10.
-  const blocks=eligible.sort((a,b)=>BANK.filter(q=>q.passageId===b.id).length-BANK.filter(q=>q.passageId===a.id).length).slice(0,7);
-  pool=blocks.flatMap((p,i)=>BANK.filter(q=>q.passageId===p.id).slice(0,i<2?10:9));
+  const activeByPassage=new Map(PASSAGES.map(p=>[p.id,BANK.filter(q=>!q.formatArchived&&q.passageId===p.id)]));
+  const eligible=PASSAGES.filter(p=>!p.formatArchived&&activeByPassage.get(p.id).length>=9);
+  // Siete textos y 65 preguntas: dos bloques de 10 y cinco bloques de 9.
+  const ten=eligible.filter(p=>activeByPassage.get(p.id).length>=10).slice(0,2);
+  const nine=eligible.filter(p=>!ten.includes(p)).sort((a,b)=>Number(!!b.formatBlock)-Number(!!a.formatBlock)).slice(0,5);
+  const blocks=[...ten,...nine];
+  pool=blocks.flatMap((p,i)=>activeByPassage.get(p.id).slice(0,i<2?10:9));
   if(blocks.length!==7||pool.length!==65){notice('El banco no permite construir siete textos completos.');return;}
  }else pool=select(mode==='diagnostico'?30:10,quotas);
  if(!pool.length){notice('Por ahora no tienes preguntas pendientes para reforzar.');return}
