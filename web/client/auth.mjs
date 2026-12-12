@@ -12,6 +12,7 @@ async function authFetch(input,options={}){
 export function nextLearningPage(search = '') {
   const candidate = new URLSearchParams(search).get('next');
   if(/^\/sala\.html(?:\?sala=[A-F0-9]{12})?$/.test(candidate||''))return candidate;
+  if(/^\/app\/competencia\.html#(?:duelos|rankings)$/.test(candidate||''))return candidate;
   return /^\/app\/[a-z0-9-]+\.html$/.test(candidate || '') ? candidate : '/app/inicio.html';
 }
 

@@ -22,3 +22,17 @@ test('La portada permite empezar en cualquiera de los cuatro momentos PAES',asyn
   await page.goto('/');
  }
 });
+
+test('La portada presenta las tres formas de competir',async({page})=>{
+ await page.goto('/');
+ const banner=page.getByRole('region',{name:'Juega, practica y compite.'});
+ await expect(banner.getByRole('link')).toHaveCount(3);
+ for(const [label,destination] of [
+  ['Duelo 1v1','/cuenta.html?next=%2Fapp%2Fcompetencia.html%23duelos'],
+  ['Sala de amigos','/sala.html'],
+  ['Escala en los rankings','/cuenta.html?next=%2Fapp%2Fcompetencia.html%23rankings']
+ ])await expect(banner.getByRole('link',{name:label})).toHaveAttribute('href',destination);
+ await expect(page.locator('cachaste-wave-lab')).toHaveCount(0);
+ await banner.getByRole('link',{name:'Sala de amigos'}).click();
+ await expect(page.getByRole('heading',{name:'Duelo de amigos'})).toBeVisible();
+});
