@@ -1,0 +1,27 @@
+:is(.voc-hero,.lab-hero,.radar-page:not(.radar-video) .radar-heading,.room-title){position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 85% 40%,#7430a994,transparent 72%),linear-gradient(140deg,#1a0e31,#100819)}
+:is(.voc-hero,.lab-hero,.radar-page:not(.radar-video) .radar-heading,.room-title)::before{content:"";position:absolute;z-index:-1;inset:-50% -8%;pointer-events:none;background:repeating-conic-gradient(from 10deg at 83% 56%,transparent 0 14deg,#a348ed57 15deg,transparent 17deg 24deg);mask-image:radial-gradient(ellipse at 79% 54%,transparent 14%,#000 30%,transparent 63%)}
+:is(.voc-hero,.lab-hero,.radar-page:not(.radar-video) .radar-heading,.room-title) h1{font-style:italic;font-weight:900;text-shadow:0 .08em .55em #140321}
+:is(.voc-hero,.lab-hero,.radar-page:not(.radar-video) .radar-heading) h1 :is(em,span){color:var(--brand-gold)}
+:is(.voc-hero>img,.lab-mascot img){object-fit:contain;filter:drop-shadow(0 12px 17px #120521b0) drop-shadow(0 0 12px #ad58ff6b)}
+.room-title{border:1px solid #ab71d5;border-radius:1rem;padding:1.5rem 42% 1.5rem 1.15rem}
+.room-title::after{content:"";position:absolute;z-index:-1;inset:0 0 0 auto;width:42%;background:url('./assets/ruta-postular.webp') right bottom/contain no-repeat}
+.radar-page:not(.radar-video) .radar-heading{padding:.8rem 1rem;border:1px solid #9869bf;border-radius:.9rem}
+.radar-page:has(.radar-context) .radar-heading h1{line-height:1}
+@media(max-width:760px){
+ .deck-grid{width:calc(100% - 1.6rem)}
+ .paes-hero{display:block;min-height:clamp(15.5rem,66vw,23.5rem);padding:.5rem 0 1.35rem;margin-bottom:1.15rem}
+ .paes-hero h1{font-size:clamp(2.65rem,10.1vw,5.8rem);max-width:10ch}
+ .paes-hero .brand-kicker{font-size:.63rem;margin-bottom:.65rem}
+ .paes-hero .deck-intro>p:not(.brand-kicker){font-size:.86rem;max-width:21ch;margin:.75rem 0 .5rem}
+ .hero-actions{gap:.35rem .65rem;margin-top:.8rem}
+ .hero-actions a{font-size:.8rem;min-height:44px}
+ .hero-actions .deck-primary{padding-inline:.7rem}
+ .hero-art{position:absolute;z-index:1;right:-14%;bottom:8%;width:72%;height:86%;pointer-events:none}
+ .hero-art img{width:124%;transform:translate(0,-5%);mask-image:linear-gradient(90deg,transparent 2%,#000 22%)}
+
+}
+@media(max-width:370px){.paes-hero h1{font-size:clamp(2.25rem,10.8vw,2.65rem)}.hero-art{right:-18%;bottom:13%}}
+@media(prefers-reduced-motion:reduce){.home-path img{transition:none}.home-path:hover img{transform:none}}
+
+
+:root{--brand-gold:#ffd15b}

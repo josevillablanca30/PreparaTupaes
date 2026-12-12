@@ -19,7 +19,7 @@ function localLinks(html){
 }
 
 export async function installInteractiveAndroid(){
- for(const file of ['tutor-interactivo.css','tutor-interactivo.js','sala.css','sala-app.js','sala-native.js','radar-paes.css','radar-paes.js','orientacion.css','orientacion.js','orientacion-data.js','orientacion-nacional.js','orientacion-admision-2027.json','ruta-paes.js','ruta-paes-logic.js']){
+ for(const file of ['tutor-interactivo.css','tutor-interactivo.js','sala.css','sala-app.js','sala-native.js','radar-paes.css','radar-paes.js','orientacion.css','marca-paes.css','orientacion.js','orientacion-data.js','orientacion-nacional.js','orientacion-admision-2027.json','ruta-paes.js','ruta-paes-logic.js']){
   await copyFile('web/public/'+file,'dist/'+file);
  }
  await cp('web/public/orientacion-sies','dist/orientacion-sies',{recursive:true});
