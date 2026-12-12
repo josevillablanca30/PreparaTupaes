@@ -92,3 +92,11 @@ select{display:block;width:100%;min-height:44px;margin-top:.22rem;background:#29
 #voc-national-compare{scroll-margin-top:1rem}
 @media(max-width:720px){.voc-search-main{grid-template-columns:minmax(0,1fr) auto}}
 @media(max-width:485px){.voc-search-main{grid-template-columns:minmax(0,1fr)}}
+
+#recomendacion{border-color:#a76cdd}
+#ruta-escenario .ruta-fields{align-items:end;margin-top:.85rem}
+#ruta-escenario input[type=range]{accent-color:#ffd15b;padding:0}
+
+.voc-mission-option{display:flex;align-items:center;gap:.5rem;min-height:44px;padding:.35rem 0}
+#mision-panel legend{color:#fff4ff}
+#mision-resultado:not(:empty){padding:.75rem;border-left:3px solid #ffd15b;background:#281a37}

@@ -21,6 +21,9 @@ test('Mi lista conecta la orientación con las pruebas y el ponderado de ese pro
  await expect(page.getByText('Ponderado estimado: 735')).toBeVisible();
  await expect(page.getByText('Alcanza el mínimo ponderado publicado.')).toBeVisible();
  await expect(page.getByText('Mínimo de selección en Admisión 2026:')).toBeVisible();
+ await page.getByText('¿Qué pasa si subo un puntaje?').click();
+ await page.getByRole('combobox',{name:'Prueba',exact:true}).selectOption('3');
+ await expect(page.getByText('+14 puntos ponderados')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
@@ -31,4 +34,19 @@ test('Si ya rendí la PAES puedo buscar carreras desde el simulador sin una list
  await expect(search).toBeInViewport();
  await search.click();
  await expect(page).toHaveURL(/vista=chile/);
+});
+
+test('Una carrera guardada guía la práctica y la revancha queda registrada',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('cachaste-orientacion-lista-v1',JSON.stringify(['usm-informatica'])));
+ await page.goto('/');
+ await expect(page.getByRole('link',{name:'Ver qué practicar según mis carreras'})).toBeVisible();
+ await page.goto('/misiones.html?reto=grafico&revancha=1');
+ await page.getByRole('radio',{name:/30 segundos/}).check();
+ await page.getByRole('button',{name:'Comprobar respuesta'}).click();
+ await expect(page.getByRole('status')).toContainText('Revisemos la idea');
+ await page.getByRole('radio',{name:/27 segundos/}).check();
+ await page.getByRole('button',{name:'Comprobar respuesta'}).click();
+ await expect(page.getByRole('status')).toContainText('¡Cachaste!');
+ await page.reload();
+ await expect(page.getByRole('status')).toContainText('Ya resolviste');
 });
