@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100718">
+<title>Laboratorio interactivo · ¿Cachaste?</title>
+<link rel="stylesheet" href="/tutor-interactivo.css">
+<script src="/tutor-interactivo.js" defer></script>
+<link rel="stylesheet" href="./marca-paes.css">
+</head>
+<body class="lab-page">
+<header class="lab-nav">
+ <a class="lab-brand" href="/app/inicio.html"><img src="/assets/competition-logo.svg" alt="¿Cachaste?" width="355" height="97"></a>
+ <nav aria-label="Modos de ¿Cachaste?"><a href="/app/inicio.html">Estudiar</a><a href="/app/competencia.html#duelos">Duelo 1v1</a><a href="/sala.html">Sala de amigos</a></nav>
+</header>
+<main class="lab-shell">
+ <header class="lab-hero">
+  <div><h1>Laboratorio<br><span>interactivo</span></h1><p>Primero cachémoslo fácil, después te pongo a prueba.</p></div>
+  <div class="lab-mascot"><img src="/assets/ruta-preparar.webp" alt="Gatito Sabio" width="520" height="342" fetchpriority="high"></div>
+ </header>
+ <nav class="lab-selector" aria-label="Elige una práctica">
+  <button type="button" data-open-lab="experimento"><strong>Ciencias</strong><span>Control de variables</span></button>
+  <button type="button" data-open-lab="pendiente"><strong>Matemática</strong><span>Pendiente de una recta</span></button>
+  <button type="button" data-open-lab="ciclo"><strong>M2</strong><span>Ciclos y gráficos</span></button>
+  <button type="button" data-open-lab="evidencia"><strong>Lectora</strong><span>Pistas e inferencias</span></button>
+ </nav>
+ <div id="lab-main"></div>
+</main>
+</body>
+</html>

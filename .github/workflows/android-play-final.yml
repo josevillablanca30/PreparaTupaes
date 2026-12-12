@@ -1,9 +1,9 @@
-name: Cachaste Android 53 - AAB firmado
+name: Cachaste Android 62 · Arena PAES
 on:
   workflow_dispatch:
   push:
-    branches: [codex/android-paes-53]
-    paths: ['android/app/build.gradle', 'learning/**', 'android/app/src/main/java/**', 'web/scripts/verify-android.mjs', '.github/workflows/android-play-final.yml', 'scripts/VerifyPlayBundle.java', 'scripts/verify-play-manifest.py', 'scripts/prepare-android-upgrade-qa.sh', 'scripts/run-android-upgrade-qa.sh', 'android/app/src/commercialAccessQa/java/cl/preparatupaes/app/UpgradePersistenceTest.java']
+    branches: [codex/android-tutor-lab]
+    paths: ['android/app/build.gradle', 'learning/**', 'web/public/tutor-interactivo.*', 'web/public/assets/landing-cat-rank-cutout.png', 'web/public/sala*', 'web/public/orientacion*', 'web/public/orientacion-sies/**', 'web/public/ruta-paes*', 'web/public/radar-paes*', 'scripts/android-interactive.mjs', 'android/app/src/main/java/**', 'web/scripts/verify-android.mjs', '.github/workflows/android-play-final.yml', 'scripts/VerifyPlayBundle.java', 'scripts/verify-play-manifest.py', 'scripts/prepare-android-upgrade-qa.sh', 'scripts/run-android-upgrade-qa.sh', 'android/app/src/commercialAccessQa/java/cl/preparatupaes/app/UpgradePersistenceTest.java']
 permissions:
   contents: read
   actions: read
@@ -52,8 +52,8 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: CACHASTE_PAES_FORMAT_2027=active node scripts/build.mjs
-      - run: CACHASTE_PAES_FORMAT_2027=active node scripts/build-android-access.mjs
+      - run: CACHASTE_PAES_FORMAT_2027=review node scripts/build.mjs
+      - run: CACHASTE_PAES_FORMAT_2027=review node scripts/build-android-access.mjs
       - name: Empaquetar distribución pública sin VS local ni fixtures
         run: |
           mkdir -p android/app/src/main/assets
@@ -71,6 +71,22 @@ jobs:
           JS
           for subject in m2 science history; do grep -Fq 'daily-visuals.js' "android/app/src/main/assets/$subject.html"; done
           grep -Fq 'M1:PF-M1-13' android/app/src/main/assets/index.html
+          grep -Fq 'href="tutor-interactivo.html?materia=m2#lab-main"' android/app/src/main/assets/inicio.html
+          test -s android/app/src/main/assets/assets/ruta-preparar.webp
+          grep -Fq 'Juega, practica' android/app/src/main/assets/inicio.html
+          grep -Fq 'href="competencia.html#duelos"' android/app/src/main/assets/inicio.html
+          grep -Fq 'href="competencia.html#rankings"' android/app/src/main/assets/inicio.html
+          test -s android/app/src/main/assets/marca-paes.css
+          grep -Fq 'Más filtros' android/app/src/main/assets/orientacion-nacional.js
+          grep -Fq 'href="orientacion.html"' android/app/src/main/assets/inicio.html
+          test -s android/app/src/main/assets/ruta-paes.js
+          test -s android/app/src/main/assets/orientacion-admision-2027.json
+          test -s android/app/src/main/assets/orientacion-sies/indice.json
+          grep -Fq 'href="./orientacion.html?vista=chile">Buscar carreras para comparar' android/app/src/main/assets/ruta-paes.js
+          grep -Fq 'sala-native.js' android/app/src/main/assets/sala.html
+          test -s android/app/src/main/assets/tutor-interactivo.js
+          grep -Fq 'radar-paes.html' android/app/src/main/assets/inicio.html
+          test -s android/app/src/main/assets/radar-paes-data.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -105,19 +121,27 @@ jobs:
           actual=$(openssl x509 -in play-delivery/upload-certificate.pem -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr 'A-F' 'a-f')
           test "$actual" = "$EXPECTED_UPLOAD_SHA256" || { echo '::error::La clave no coincide con el certificado de carga fijado y confirmado por el titular.'; exit 1; }
           gradle -p android --no-daemon :app:lintRelease :app:bundleRelease
-          cp android/app/build/outputs/bundle/release/app-release.aab play-delivery/Cachaste-1.5.0-rc21-53.aab
-          java scripts/VerifyPlayBundle.java play-delivery/Cachaste-1.5.0-rc21-53.aab "$EXPECTED_UPLOAD_SHA256" > play-delivery/verification.json
-          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=play-delivery/Cachaste-1.5.0-rc21-53.aab
-          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=play-delivery/Cachaste-1.5.0-rc21-53.aab --module=base > play-delivery/AndroidManifest.xml
+          cp android/app/build/outputs/bundle/release/app-release.aab play-delivery/Cachaste-1.5.0-rc29-62.aab
+          java scripts/VerifyPlayBundle.java play-delivery/Cachaste-1.5.0-rc29-62.aab "$EXPECTED_UPLOAD_SHA256" > play-delivery/verification.json
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=play-delivery/Cachaste-1.5.0-rc29-62.aab
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=play-delivery/Cachaste-1.5.0-rc29-62.aab --module=base > play-delivery/AndroidManifest.xml
           python3 scripts/verify-play-manifest.py play-delivery/AndroidManifest.xml > play-delivery/manifest-verification.json
           printf '%s\n' "$GITHUB_SHA" > play-delivery/source-commit.txt
           sha256sum play-delivery/*.aab > play-delivery/SHA256SUMS.txt
+      - name: Compilar APK de revisión con paquete separado
+        run: |
+          gradle -p android --no-daemon :app:assembleDebug
+          cp android/app/build/outputs/apk/debug/app-debug.apk play-delivery/Cachaste-2.0-62-Prueba.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify play-delivery/Cachaste-2.0-62-Prueba.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging play-delivery/Cachaste-2.0-62-Prueba.apk | sed -n '1p' > play-delivery/debug-manifest.txt
+          grep -Fq "name='cl.preparatupaes.app.sciencebeta'" play-delivery/debug-manifest.txt
+          sha256sum play-delivery/*.apk >> play-delivery/SHA256SUMS.txt
       - name: Eliminar clave temporal incluso tras errores
         if: always()
         run: rm -f "$RUNNER_TEMP/cachaste-upload.jks"
       - uses: actions/upload-artifact@v4
         with:
-          name: Cachaste-Play-SIGNED-53-${{ github.sha }}
+          name: Cachaste-Play-SIGNED-62-${{ github.sha }}
           path: play-delivery/
           if-no-files-found: error
           retention-days: 30

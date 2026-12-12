@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Duelo de amigos · ¿Cachaste?</title>
+<link rel="stylesheet" href="/sala.css">
+<script src="/sala-visuals.js"></script>
+<script src="/sala-app.js" type="module"></script>
+<link rel="stylesheet" href="./marca-paes.css">
+</head>
+<body>
+<header class="room-nav">
+ <a href="/app/competencia.html"><img src="/assets/cachaste-icon.svg" alt="" width="32" height="32"> Duelo 1v1 y rankings</a>
+ <a href="/app/inicio.html">Estudiar</a>
+</header>
+<main class="room">
+ <div class="room-title">
+  <p>Ciencias</p>
+  <h1>Duelo de amigos</h1>
+ </div>
+ <p id="room-status" role="status"></p>
+ <div id="room-game">
+ <section class="room-card">
+  <h2>Arma una sala</h2>
+  <p>De 3 a 6 personas. Cinco preguntas y un poder por jugador.</p>
+  <form id="room-form">
+   <label>Tu apodo<input name="nickname" minlength="2" maxlength="20" autocomplete="nickname" required></label>
+   <label>Elige un poder<select name="power">
+    <option value="reto">Te tengo fe · gana un extra quien acierte solo</option>
+    <option value="bloqueo">Cortacircuito · impide que un rival use su poder</option>
+    <option value="escudo">Paraguas · protege de un ataque</option>
+   </select></label>
+   <button name="mode" value="create">Crear sala</button>
+   <label>Código de invitación<input name="code" maxlength="12" autocapitalize="characters" autocomplete="off"></label>
+   <button class="room-secondary" name="mode" value="join">Entrar a la sala</button>
+  </form>
+ </section>
+ </div>
+ <section class="room-card" aria-labelledby="ranking-title">
+  <h2 id="ranking-title">Ranking semanal de amigos</h2>
+  <p>El podio entrega 6, 4 y 2 puntos. Los empates comparten puesto. Solo aparecen los perfiles con ranking público.</p>
+  <button type="button" class="room-secondary" data-action="ranking">Ver ranking</button>
+  <div id="room-ranking"></div>
+ </section>
+</main>
+</body>
+</html>
